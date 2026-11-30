@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "a9c4a79a690a918538e1755f6c354697278bb0ac141033bcd27b855de90c2f6f"
+            "sha256": "3b44377294cff7626c62f96ce0d092f5b3e2bc18d49866bb92a88725dc91fe7e"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -556,11 +556,11 @@
         },
         "django-magicauth": {
             "hashes": [
-                "sha256:3c05a7fa11864b4e15a4c567f799a09e210b1e5bf9e0fbb11106c7d44c1397b0",
-                "sha256:7c3b19bebe46d170842864b70c1605bb1e4da352aa293e5ad14d701cd935c893"
+                "sha256:49468525a5309fcd9929c510c3934e36941b94f017f0c06be49ad58bb1d4c181",
+                "sha256:52704e9412b103a036bd3e760210fd1f0c998e07421d87e45c059ad505bd9e26"
             ],
             "index": "pypi",
-            "version": "==1.0.2"
+            "version": "==1.0.3"
         },
         "django-nested-admin": {
             "hashes": [
