@@ -26,6 +26,8 @@ from aidants_connect_web.models import (
     EmailStatistics,
     HabilitationRequest,
     Journal,
+    LieuIntervention,
+    LieuInterventionTypologie,
     LogEmailSending,
     Mandat,
     Notification,
@@ -291,6 +293,26 @@ class CoReferentNonAidantRequestFactory(DjangoModelFactory):
 
     class Meta:
         model = CoReferentNonAidantRequest
+
+
+class LieuInterventionFactory(DjangoModelFactory):
+    nom = Sequence(lambda n: f"Lieu d’intervention n°{n}")
+    typologie = LieuInterventionTypologie.BIB
+    adresse = "4 Le Clos d'Enneval, 27120 Ménilles"
+    siret = Sequence(lambda n: f"{10000000000000 + n:014d}")
+
+    @post_generation
+    def aidants(self, create, extracted, **_):
+        if not create:
+            return
+        if not extracted:
+            return
+        if extracted is True:
+            extracted = [AidantFactory()]
+        self.aidants.add(*extracted)
+
+    class Meta:
+        model = LieuIntervention
 
 
 class LogEmailSendingFactory(DjangoModelFactory):

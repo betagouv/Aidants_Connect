@@ -69,6 +69,13 @@ class Home(TemplateView):
             "heading_tag": "h2",
         }
 
+        nb_lieux = self.user.lieux_intervention.count()
+        lieux_counter = (
+            "Aucun lieu renseigné"
+            if nb_lieux == 0
+            else f"{nb_lieux} lieu" + ("x" if nb_lieux > 1 else "")
+        )
+
         return [
             {
                 **common_infos,
@@ -84,6 +91,14 @@ class Home(TemplateView):
                 "title": "Accéder aux mandats",
                 "url": reverse("espace_aidant:usagers"),
                 "svg_path": static("dsfr/dist/artwork/pictograms/digital/search.svg"),
+            },
+            {
+                **common_infos,
+                "id": "view-lieux-intervention",
+                "title": "Lieux d’intervention",
+                "description": lieux_counter,
+                "url": reverse("espace_aidant:lieux_intervention"),
+                "svg_path": static("dsfr/dist/artwork/pictograms/map/map.svg"),
             },
             {
                 **common_infos,

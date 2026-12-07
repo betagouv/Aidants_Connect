@@ -16,6 +16,7 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
 
 from django.conf import global_settings
 from django.utils.crypto import get_random_string
@@ -446,6 +447,14 @@ COOKIE_BANNER_SERVICES_URL = (
     "https://unpkg.com/tarteaucitronjs@1.15.0/tarteaucitron.services.js"
 )
 AUTOCOMPLETE_SCRIPT_SRC = "https://cdn.jsdelivr.net/npm/@tarekraafat/autocomplete.js@10.2.9/dist/autoComplete.min.js"  # noqa
+# Public WMS from the Géoplateforme (static map image, no key required)
+# for the detail page of an intervention site
+STATIC_MAP_API_BASE_URL = os.getenv(
+    "STATIC_MAP_API_BASE_URL", "https://data.geopf.fr/wms-r"
+)
+STATIC_MAP_API_ORIGIN = "{0.scheme}://{0.netloc}".format(
+    urlsplit(STATIC_MAP_API_BASE_URL)
+)
 MATOMO_INSTANCE_URL = os.getenv("MATOMO_INSTANCE_URL", "https://stats.beta.gouv.fr")
 MATOMO_INSTANCE_SITE_ID = os.getenv("MATOMO_INSTANCE_SITE_ID")
 DSFR_CHART_VERSION = "2.1.1"
@@ -461,12 +470,23 @@ DSFR_CHART_CSS_URL = (
 if "test" in sys.argv:
     GOUV_ADDRESS_SEARCH_API_DISABLED = True
     GOUV_ADDRESS_SEARCH_API_BASE_URL = ""
+    RECHERCHE_ENTREPRISES_API_DISABLED = True
+    RECHERCHE_ENTREPRISES_API_BASE_URL = ""
 else:
     GOUV_ADDRESS_SEARCH_API_DISABLED = getenv_bool(
         "GOUV_ADDRESS_SEARCH_API_DISABLED", True
     )
     GOUV_ADDRESS_SEARCH_API_BASE_URL = os.getenv(
         "GOUV_ADDRESS_SEARCH_API_BASE_URL", "https://api-adresse.data.gouv.fr/search/"
+    )
+    # Public Business Search API (api.gouv.fr): no token required, enabled by default
+    # (except during testing; used to derive a name/address from a SIRET number)
+    RECHERCHE_ENTREPRISES_API_DISABLED = getenv_bool(
+        "RECHERCHE_ENTREPRISES_API_DISABLED", False
+    )
+    RECHERCHE_ENTREPRISES_API_BASE_URL = os.getenv(
+        "RECHERCHE_ENTREPRISES_API_BASE_URL",
+        "https://recherche-entreprises.api.gouv.fr/search",
     )
 
 # Content security policy
@@ -481,6 +501,7 @@ CSP_IMG_SRC = (
     "'self'",
     "data:",
     "https://www.service-public.fr/resources/v-5cf79a7acf/web/css/img/png/",
+    STATIC_MAP_API_ORIGIN,
 )
 CSP_SCRIPT_SRC = (
     "'self'",
