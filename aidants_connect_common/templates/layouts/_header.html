@@ -122,7 +122,7 @@
                 {% endif %}
               {% endif %}
             {% endblock nav_menu %}
-            {% with user_organisations=request.user.organisations.all %}
+            {% with user_organisations=request.user.ordered_organisations.all %}
               {% if user_is_authenticated and user_organisations|length > 1 %}
                 <li class="spacer" role="none" aria-hidden="true"></li>
                 <li class="fr-nav__item fr-nav__item--align-right">
