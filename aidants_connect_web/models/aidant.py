@@ -226,6 +226,9 @@ class Aidant(AbstractUser):
         full_name = f"{self.first_name} {self.last_name}".strip()
         return full_name if full_name else self.username
 
+    def ordered_organisations(self):
+        return self.organisations.order_by("name")
+
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         self.organisations.add(*{*self.responsable_de.all(), self.organisation})
