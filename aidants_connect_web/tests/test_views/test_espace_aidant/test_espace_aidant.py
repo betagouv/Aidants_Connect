@@ -265,6 +265,21 @@ class SwitchOrganisationTests(TestCase):
         # Vérifier que l'organisation n'a pas changé
         self.assertEqual(self.aidant_with_orgs.organisation.id, initial_org_id)
 
+    def test_organisations_are_listed_in_alphabetical_order(self):
+        zz_org = OrganisationFactory(name="ZZ Organisation")
+        numeric_org = OrganisationFactory(name="12 Organisation commence par nombre")
+        aa_org = OrganisationFactory(name="AA Organisation")
+        aidant = AidantFactory(organisation=zz_org)
+        aidant.organisations.set((zz_org, numeric_org, aa_org))
+
+        self.client.force_login(aidant)
+        response = self.client.get(self.home_url)
+        content = response.content.decode("utf-8")
+        menu = content[content.index("Mes organisations") :]
+
+        positions = [menu.index(org.name) for org in (numeric_org, aa_org, zz_org)]
+        self.assertEqual(positions, sorted(positions))
+
 
 @tag("usagers")
 class UsagersIndexPageTests(TestCase):
