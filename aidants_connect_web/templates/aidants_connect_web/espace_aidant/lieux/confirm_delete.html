@@ -1,0 +1,57 @@
+{% extends 'layouts/main.html' %}
+
+{% load ac_common static %}
+
+{% block title %}{% if autres_aidants_count %}Se retirer de {{ lieu.nom }}{% else %}Supprimer {{ lieu.nom }}{% endif %} - Aidants Connect{% endblock %}
+
+{% block content %}
+  <div class="fr-container fr-mt-6v">
+    {% include "layouts/_messages.html" %}
+
+    <div class="fr-grid-row fr-grid-row--center fr-my-8v">
+      <div class="fr-col-12 fr-col-lg-6 fr-col-md-8">
+        {% if autres_aidants_count %}
+          <h1 class="fr-h2 fr-text--center">Se retirer du lieu d’intervention « {{ lieu.nom }} »</h1>
+          <form method="post">
+            {% csrf_token %}
+            <p>
+              D’autres personnes sont encore rattachées au lieu d’intervention
+              « {{ lieu.nom }} » ({{ lieu.display_adresse }}).
+              En confirmant, vous vous en retirez uniquement :
+              le lieu restera accessible aux {{ autres_aidants_count }} autre{{ autres_aidants_count|pluralize }}
+              personne{{ autres_aidants_count|pluralize }} qui y
+              {{ autres_aidants_count|pluralize:"est,sont" }} encore rattachée{{ autres_aidants_count|pluralize }}.
+            </p>
+            <div class="fr-text--center">
+              <a
+                href="{% url 'espace_aidant:lieu_intervention_detail' pk=lieu.pk %}"
+                class="fr-btn fr-btn--secondary"
+              >
+                Annuler
+              </a>
+              <button class="fr-btn fr-btn--danger" type="submit">Confirmer mon retrait</button>
+            </div>
+          </form>
+        {% else %}
+          <h1 class="fr-h2 fr-text--center">Supprimer le lieu d’intervention « {{ lieu.nom }} »</h1>
+          <form method="post">
+            {% csrf_token %}
+            <p>
+              Vous allez supprimer le lieu d’intervention « {{ lieu.nom }} »
+              ({{ lieu.display_adresse }}). Cette action est définitive.
+            </p>
+            <div class="fr-text--center">
+              <a
+                href="{% url 'espace_aidant:lieu_intervention_detail' pk=lieu.pk %}"
+                class="fr-btn fr-btn--secondary"
+              >
+                Annuler
+              </a>
+              <button class="fr-btn fr-btn--danger" type="submit">Confirmer la suppression</button>
+            </div>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock content %}

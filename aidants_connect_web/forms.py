@@ -47,11 +47,13 @@ from aidants_connect_web.models import (
     Aidant,
     CarteTOTP,
     HabilitationRequest,
+    LieuIntervention,
     Organisation,
     StructureChangeRequest,
     Usager,
     UsagerQuerySet,
 )
+from aidants_connect_web.models.lieu import infos_depuis_siret
 from aidants_connect_web.models.other_models import CoReferentNonAidantRequest
 from aidants_connect_web.utilities import generate_sha256_hash
 from aidants_connect_web.widgets import MandatDemarcheSelect, MandatDureeRadioSelect
@@ -1541,3 +1543,103 @@ class AskingMobileForm(DsfrBaseForm):
     user_mobile = forms.CharField(
         label="Téléphone mobile", required=True, min_length=10, max_length=20
     )
+
+
+class LieuInterventionForm(forms.ModelForm, DsfrBaseForm):
+    siret = forms.CharField(
+        label="N° SIRET du lieu (optionnel)",
+        required=False,
+        help_text="Gagnez du temps : le nom et l’adresse du lieu "
+        "se remplissent automatiquement.",
+        widget=forms.TextInput(
+            attrs={"inputmode": "numeric", "placeholder": "N° SIRET à 14 chiffres"}
+        ),
+    )
+    visible_sur_cartographie = forms.BooleanField(
+        label="Rendre ce lieu d’intervention visible sur la cartographie",
+        required=False,
+        initial=True,
+    )
+
+    class Meta:
+        model = LieuIntervention
+        fields = (
+            "siret",
+            "nom",
+            "typologie",
+            "adresse",
+            "complement_adresse",
+            "est_itinerant",
+            "visible_sur_cartographie",
+        )
+        labels = {
+            "nom": "Nom du lieu d’intervention",
+            "typologie": "Typologie du lieu",
+            "adresse": "Adresse du lieu",
+            "complement_adresse": "Complément d’adresse (optionnel)",
+            "est_itinerant": "Lieu itinérant (optionnel, exemple : bus)",
+        }
+        help_texts = {
+            "nom": "Nom usuel affiché sur la cartographie, "
+            "par exemple « Espace numérique de la mairie ».",
+            "adresse": "Commencez à saisir puis choisissez l’adresse dans la liste.",
+            "complement_adresse": "Bâtiment, étage, entrée…",
+        }
+        widgets = {
+            "adresse": forms.Textarea(
+                attrs={"rows": 2, "data-lieu-form-target": "adresseInput"}
+            ),
+            "complement_adresse": forms.TextInput(
+                attrs={"placeholder": "Bâtiment, étage, entrée…"}
+            ),
+            "est_itinerant": forms.CheckboxInput(
+                attrs={"data-action": "lieu-form#toggleAdresse"}
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # TypedChoiceField ignores `empty_label`: replace the blank
+        # choice's label directly.
+        field = self.fields["typologie"]
+        field.choices = [
+            ("", "Choisissez une typologie"),
+            *[choice for choice in field.choices if choice[0]],
+        ]
+
+    def clean_siret(self):
+        siret = (self.cleaned_data.get("siret") or "").replace(" ", "").strip()
+        if not siret:
+            return None
+        if not (siret.isdigit() and len(siret) == 14):
+            raise ValidationError(
+                "Erreur : le numéro de SIRET doit comporter 14 chiffres."
+            )
+        return siret
+
+    def clean(self):
+        cleaned_data = super().clean()
+        est_itinerant = cleaned_data.get("est_itinerant")
+        adresse = (cleaned_data.get("adresse") or "").strip()
+        siret = cleaned_data.get("siret")
+
+        if est_itinerant:
+            cleaned_data["adresse"] = ""
+            cleaned_data["complement_adresse"] = ""
+        else:
+            if not adresse and siret:
+                # Automatic deduction of the address from the SIRET
+                infos = infos_depuis_siret(siret)
+                if infos:
+                    cleaned_data["adresse"] = infos.get("adresse") or ""
+                    # Store structured SIRENE data for the view to persist
+                    cleaned_data["_siret_infos"] = infos
+            if not cleaned_data.get("adresse"):
+                self.add_error(
+                    "adresse",
+                    ValidationError(
+                        "Erreur : l’adresse est obligatoire, "
+                        "sauf si le lieu est itinérant."
+                    ),
+                )
+        return cleaned_data

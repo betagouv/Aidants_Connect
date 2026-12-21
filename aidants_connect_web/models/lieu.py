@@ -168,17 +168,19 @@ class LieuInterventionQuerySet(models.QuerySet):
     def pour_aidant(self, aidant) -> QuerySet:
         return self.filter(aidants=aidant)
 
-    def doublons(self, siret: Optional[str], nom: str, adresse: str) -> QuerySet:
+    def duplicates(self, siret: Optional[str], nom: str, adresse: str) -> QuerySet:
         """
         :return: locations already on record that match the entered location —
-         prioritizing matches via the SIRET, or otherwise via the combination
-         of name and address.
+         prioritizing matches via the SIRET, or otherwise via the address
+         alone; when no address is provided (e.g. itinerant location), via
+         the combination of name and address.
         """
         if siret:
             return self.filter(siret=siret)
-        return self.filter(
-            Q(nom__iexact=nom.strip()) & Q(adresse__iexact=adresse.strip())
-        )
+        adresse = (adresse or "").strip()
+        if adresse:
+            return self.filter(adresse__iexact=adresse)
+        return self.filter(Q(nom__iexact=nom.strip()) & Q(adresse__iexact=adresse))
 
 
 class LieuIntervention(models.Model):
@@ -194,6 +196,17 @@ class LieuIntervention(models.Model):
     adresse = models.TextField("Adresse", blank=True, default="")
     complement_adresse = models.CharField(
         "Complément d’adresse", max_length=255, blank=True, default=""
+    )
+    # Structured address fields, aligned with the standard-mediation-num
+    # schema (https://github.com/LaMednum/standard-mediation-num) for
+    # export to the national cartography of digital inclusion locations.
+    adresse_voie = models.CharField(
+        "Voie (numéro, type et libellé)", max_length=255, blank=True, default=""
+    )
+    code_postal = models.CharField("Code postal", max_length=5, blank=True, default="")
+    commune = models.CharField("Commune", max_length=100, blank=True, default="")
+    code_insee = models.CharField(
+        "Code INSEE de la commune", max_length=5, blank=True, default=""
     )
     est_itinerant = models.BooleanField("Lieu itinérant", default=False)
     visible_sur_cartographie = models.BooleanField(
@@ -230,6 +243,15 @@ class LieuIntervention(models.Model):
 
     @property
     def static_map_url(self) -> Optional[str]:
+        """URL of a 600x400 static map image (WMS GetMap) centered on the location."""
+        return self._static_map_url(600, 400)
+
+    @property
+    def static_map_url_small(self) -> Optional[str]:
+        """URL of a 400x267 static map image, for small displays (side column)."""
+        return self._static_map_url(400, 267)
+
+    def _static_map_url(self, width: int, height: int) -> Optional[str]:
         """
         URL for a static map image (WMS GetMap) centered on the location,
         for display without JavaScript. `None` if the location is not geolocated.
@@ -241,7 +263,6 @@ class LieuIntervention(models.Model):
 
         from django.conf import settings
 
-        width, height = 600, 400
         # resolution of approximately 0.6 m/px (equivalent to zoom level 18)
         # at this scale the IGN Plan v2 is rendered as flat 2D vector data,
         # without hill shading
@@ -277,7 +298,8 @@ class LieuIntervention(models.Model):
     def geolocaliser(self) -> bool:
         """
         Geocode the location's address via the government's address API
-        and stores the GPS coordinates.
+        and stores the GPS coordinates along with the structured address
+        fields (voie, code postal, commune, code INSEE).
 
         :return: True if the contact details have been updated.
         """
@@ -287,11 +309,28 @@ class LieuIntervention(models.Model):
                 self.longitude = None
                 self.save(update_fields=("latitude", "longitude", "updated_at"))
             return False
-        from aidants_connect_common.utils.gouv_address_api import geocode_adresse
+        from aidants_connect_common.utils.gouv_address_api import (
+            geocode_adresse_complete,
+        )
 
-        coordonnees = geocode_adresse(self.adresse)
-        if coordonnees is None:
+        resultat = geocode_adresse_complete(self.adresse)
+        if resultat is None:
             return False
-        self.latitude, self.longitude = coordonnees
-        self.save(update_fields=("latitude", "longitude", "updated_at"))
+        self.latitude = resultat["latitude"]
+        self.longitude = resultat["longitude"]
+        self.adresse_voie = resultat["adresse_voie"]
+        self.code_postal = resultat["code_postal"]
+        self.commune = resultat["commune"]
+        self.code_insee = resultat["code_insee"]
+        self.save(
+            update_fields=(
+                "latitude",
+                "longitude",
+                "adresse_voie",
+                "code_postal",
+                "commune",
+                "code_insee",
+                "updated_at",
+            )
+        )
         return True

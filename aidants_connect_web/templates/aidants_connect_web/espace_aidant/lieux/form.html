@@ -1,0 +1,280 @@
+{% extends 'layouts/main.html' %}
+
+{% load ac_common dsfr_tags form_extras static %}
+
+{% block title %}{% if lieu %}Modifier {{ lieu.nom }}{% else %}Ajouter un lieu d’intervention{% endif %} - Espace Aidant - Aidants Connect{% endblock %}
+
+{% block extracss %}
+  {# Required by the address and typologie autocompletes #}
+  <link rel="stylesheet" href="{% static 'css/autocomplete.css' %}">
+  <link href="{% static 'css/lieux-intervention.css' %}" rel="stylesheet">
+{% endblock extracss %}
+
+{% block content %}
+  <div class="fr-container fr-mt-4v">
+    {% include "layouts/_messages.html" %}
+
+    <div class="fr-grid-row fr-grid-row--gutters">
+      <div class="fr-col-12 fr-col-md-10 fr-col-lg-8">
+        <div class="fr-mt-4v">
+          {% if lieu %}
+            <a
+              class="fr-link fr-link--icon-left fr-icon-arrow-left-line"
+              href="{% url 'espace_aidant:lieu_intervention_detail' pk=lieu.pk %}"
+            >
+              Retour
+            </a>
+          {% else %}
+            <a
+              class="fr-link fr-link--icon-left fr-icon-arrow-left-line"
+              href="{% url 'espace_aidant:lieux_intervention' %}"
+            >
+              Retour
+            </a>
+          {% endif %}
+        </div>
+
+        {% if lieu %}
+          <h1 class="fr-mt-4v">Modifier le lieu d’intervention « {{ lieu.nom }} »</h1>
+        {% else %}
+          <h1 class="fr-mt-4v">Ajouter un lieu d'intervention</h1>
+        {% endif %}
+
+        <form
+          method="post"
+          novalidate
+          data-controller="lieu-form"
+          data-lieu-form-siret-url-value="{% url 'espace_aidant:lieu_intervention_siret_lookup' %}"
+          data-lieu-form-api-base-url-value="{{ GOUV_ADDRESS_SEARCH_API_BASE_URL }}"
+        >
+          {% csrf_token %}
+
+          <div class="fr-bordered fr-p-4w fr-mt-4v">
+            <h2 class="fr-text--lg blue-text fr-mb-1w">Identification du lieu</h2>
+            <p class="fr-text--sm fr-text-mention--grey fr-mb-3v">Sauf mention contraire, tous les champs sont obligatoires.</p>
+
+            <div class="fr-my-4v fr-col-md-8">
+                <div class="fr-input-group{% if form.siret.errors %} fr-input-group--error{% endif %}">
+                  <label class="fr-label" for="{{ form.siret.id_for_label }}">
+                    {{ form.siret.label }}
+                    <span class="fr-hint-text">{{ form.siret.help_text }}</span>
+                  </label>
+                  <div class="fr-search-bar fr-search-bar--md" role="search">
+                    <input
+                      type="text"
+                      class="fr-input"
+                      name="{{ form.siret.html_name }}"
+                      id="{{ form.siret.id_for_label }}"
+                      inputmode="numeric"
+                      placeholder="N° SIRET à 14 chiffres"
+                      value="{{ form.siret.value|default:'' }}"
+                      data-lieu-form-target="siretInput"
+                    >
+                    <button
+                      class="fr-btn"
+                      type="button"
+                      title="Rechercher les informations du lieu"
+                      aria-label="Rechercher les informations du lieu"
+                      data-lieu-form-target="siretButton"
+                      data-action="lieu-form#lookupSiret"
+                    >
+                      Rechercher
+                    </button>
+                  </div>
+                  {% if form.siret.errors %}
+                    <p class="fr-error-text">{{ form.siret.errors|join:", " }}</p>
+                  {% endif %}
+                  <p class="fr-error-text" data-lieu-form-target="siretError" hidden></p>
+                </div>
+
+                <div
+                  class="fr-alert fr-alert--info fr-mt-2v"
+                  data-lieu-form-target="lieuExistant"
+                  hidden
+                >
+                  <p class="fr-alert__title">Ce lieu existe déjà dans Aidants Connect</p>
+                  <div class="fr-grid-row fr-grid-row--middle fr-grid-row--gutters">
+                    <div class="fr-col">
+                      <p
+                        class="fr-text--bold fr-mb-1v"
+                        data-lieu-form-target="lieuExistantNom"
+                      ></p>
+                      <p
+                        class="fr-text--sm fr-text-mention--grey fr-mb-0"
+                        data-lieu-form-target="lieuExistantInfos"
+                      ></p>
+                    </div>
+                    <div class="fr-col-auto">
+                      <button
+                        type="submit"
+                        name="attach_to"
+                        data-lieu-form-target="lieuExistantBouton"
+                        class="fr-btn fr-btn--secondary fr-btn--sm"
+                      >
+                        J’interviens ici
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+            <div class="fr-my-4v">
+              {% aidantc_dsfr_form_field_no_asterisk form.nom %}
+            </div>
+
+            <div class="fr-my-4v fr-col-md-8">
+              {% aidantc_dsfr_form_field_no_asterisk form.typologie %}
+            </div>
+
+            <div class="fr-my-4v" data-lieu-form-target="adresseFields">
+              {% aidantc_dsfr_form_field_no_asterisk form.adresse %}
+            </div>
+
+            <div class="fr-my-4v">
+              {% aidantc_dsfr_checkbox_field_no_asterisk form.est_itinerant %}
+            </div>
+
+            <div class="fr-my-4v fr-col-md-8" data-lieu-form-target="adresseFields">
+              {% aidantc_dsfr_form_field_no_asterisk form.complement_adresse %}
+            </div>
+          </div>
+
+          {% if duplicates %}
+            <div class="fr-callout fr-mt-4v" id="duplicates-alert">
+              <h2 class="fr-callout__title">
+                {{ duplicates|length }} lieu{{ duplicates|length|pluralize:"x" }} déjà déclaré{{ duplicates|length|pluralize }} à cette adresse
+              </h2>
+              <p>
+                Si vous intervenez dans l’un d’eux, ajoutez-le à vos lieux plutôt que de le créer.
+                Sinon, poursuivez la création.
+              </p>
+              {% for duplicate in duplicates %}
+                <div class="fr-bordered fr-p-2w fr-mt-2v">
+                  <div class="fr-grid-row fr-grid-row--middle fr-grid-row--gutters">
+                    <div class="fr-col">
+                      <p class="fr-text--bold fr-mb-1v">{{ duplicate.nom }}</p>
+                      <p class="fr-text--sm fr-text-mention--grey fr-mb-1v">
+                        {{ duplicate.get_typologie_display }} · {{ duplicate.display_adresse }}
+                      </p>
+                      <p class="fr-text--sm fr-text-mention--grey fr-mb-0">
+                        {% if duplicate.siret %}SIRET {{ duplicate.siret }} · {% endif %}
+                        {{ duplicate.aidants.count }} personne{{ duplicate.aidants.count|pluralize }} rattachée{{ duplicate.aidants.count|pluralize }}
+                      </p>
+                    </div>
+                    <div class="fr-col-auto">
+                      <button
+                        type="submit"
+                        name="attach_to"
+                        value="{{ duplicate.pk }}"
+                        class="fr-btn fr-btn--secondary fr-btn--sm"
+                      >
+                        J’interviens ici
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="fr-callout fr-mt-4v fr-mb-0" id="cartographie-callout">
+            <div class="fr-grid-row fr-grid-row--gutters">
+              <div class="fr-col-auto fr-mr-3v">
+                <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" focusable="false" role="img">
+                  <rect width="48" height="48" rx="10" fill="#000091"></rect>
+                  <circle cx="24" cy="24" r="11" fill="none" stroke="#ffffff" stroke-width="2.5"></circle>
+                  <path d="M30.5 17.5l-4.2 8.8-8.8 4.2 4.2-8.8z" fill="#ffffff"></path>
+                </svg>
+              </div>
+              <div class="fr-col">
+                <h2 class="fr-text--lg bold blue-text fr-mb-1v">
+                  Souhaitez-vous rendre ce lieu visible sur la cartographie nationale des lieux d’inclusion numérique&nbsp;?
+                </h2>
+                <ul class="fr-raw-list fr-mb-2v">
+                  <li class="fr-icon-edit-line">
+                    Renseignez des informations sur le lieu et les services d’inclusion numérique qui y sont proposés
+                  </li>
+                  <li class="fr-icon-eye-line">
+                    Gagnez en visibilité et orientez les bénéficiaires grâce à la cartographie
+                  </li>
+                </ul>
+                <a
+                  class="fr-link fr-link--icon-right fr-icon-external-link-line"
+                  href="https://inclusion-numerique.anct.gouv.fr/lieux"
+                  target="_blank"
+                  rel="noopener external"
+                >
+                  En savoir plus sur la cartographie
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class="fr-bordered fr-p-3w">
+            <div class="fr-toggle fr-toggle--label-left">
+              <input
+                type="checkbox"
+                class="fr-toggle__input"
+                id="{{ form.visible_sur_cartographie.id_for_label }}"
+                name="{{ form.visible_sur_cartographie.html_name }}"
+                {% if form.visible_sur_cartographie.value %}checked{% endif %}
+              >
+              <label
+                class="fr-toggle__label"
+                for="{{ form.visible_sur_cartographie.id_for_label }}"
+                data-fr-checked-label="Activé"
+                data-fr-unchecked-label="Désactivé"
+              >
+                Rendre ce lieu d’intervention visible sur la cartographie
+              </label>
+            </div>
+            {% if form.visible_sur_cartographie.errors %}
+              <p class="fr-error-text fr-mt-1v">{{ form.visible_sur_cartographie.errors|join:", " }}</p>
+            {% endif %}
+          </div>
+
+          {% if form.non_field_errors %}
+            <div class="fr-alert fr-alert--error fr-mt-4v">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <div class="fr-btns-group fr-btns-group--center fr-mt-4v">
+            <button
+              class="fr-btn"
+              type="submit"
+              {% if duplicates and not lieu %}name="force_create" value="1"{% endif %}
+            >
+              {% if lieu %}
+                Enregistrer les modifications
+              {% elif duplicates %}
+                Créer ce lieu quand même
+              {% else %}
+                Ajouter le lieu
+              {% endif %}
+            </button>
+            {% if lieu %}
+              <a
+                class="fr-btn fr-btn--secondary"
+                href="{% url 'espace_aidant:lieu_intervention_detail' pk=lieu.pk %}"
+              >
+                Annuler
+              </a>
+            {% else %}
+              <a
+                class="fr-btn fr-btn--secondary"
+                href="{% url 'espace_aidant:lieux_intervention' %}"
+              >
+                Annuler
+              </a>
+            {% endif %}
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+{% endblock content %}
+
+{% block extrajs %}
+  <script type="module" src="{% static 'js/lieu-form.mjs' %}"></script>
+{% endblock extrajs %}

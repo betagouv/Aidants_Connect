@@ -9,6 +9,21 @@ from requests.exceptions import RequestException
 logger = logging.getLogger()
 
 
+def _build_street_address(etablissement: dict) -> str:
+    """
+    Build the street-level address (numero + indice + type + libelle voie)
+    from the structured SIRENE fields, aligned with the "adresse" field
+    expected by the standard-mediation-num schema.
+    """
+    parts = [
+        etablissement.get("numero_voie"),
+        etablissement.get("indice_repetition"),
+        etablissement.get("type_voie"),
+        etablissement.get("libelle_voie"),
+    ]
+    return " ".join(str(p).strip() for p in parts if p and str(p).strip())
+
+
 def infos_entreprise_depuis_siret(siret: str) -> Optional[dict]:
     """
     Query the public "Recherche d'entreprises" API (api.gouv.fr, no token
@@ -17,8 +32,10 @@ def infos_entreprise_depuis_siret(siret: str) -> Optional[dict]:
 
     Doc: https://recherche-entreprises.api.gouv.fr/docs
 
-    :return: a `{"nom": ..., "adresse": ...}` dict, or `None` if the call
-    failed or no establishment matches the SIRET.
+    :return: a dict with `nom`, `adresse` (full formatted address), and
+    structured address fields (`adresse_voie`, `code_postal`, `commune`,
+    `code_insee`, `latitude`, `longitude`), or `None` if the call failed
+    or no establishment matches the SIRET.
     """
     if settings.RECHERCHE_ENTREPRISES_API_DISABLED:
         return None
@@ -50,4 +67,17 @@ def infos_entreprise_depuis_siret(siret: str) -> Optional[dict]:
     adresse = etablissement.get("adresse")
     if not nom and not adresse:
         return None
-    return {"nom": nom, "adresse": adresse}
+
+    latitude = etablissement.get("latitude")
+    longitude = etablissement.get("longitude")
+
+    return {
+        "nom": nom,
+        "adresse": adresse,
+        "adresse_voie": _build_street_address(etablissement),
+        "code_postal": etablissement.get("code_postal") or "",
+        "commune": etablissement.get("libelle_commune") or "",
+        "code_insee": etablissement.get("commune") or "",
+        "latitude": float(latitude) if latitude else None,
+        "longitude": float(longitude) if longitude else None,
+    }

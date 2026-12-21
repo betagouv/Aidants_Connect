@@ -24,6 +24,15 @@ REPONSE = {
                 {
                     "siret": SIRET,
                     "adresse": "9 RUE DU COLONEL PIERRE AVIA 75015 PARIS",
+                    "numero_voie": "9",
+                    "indice_repetition": None,
+                    "type_voie": "RUE",
+                    "libelle_voie": "DU COLONEL PIERRE AVIA",
+                    "code_postal": "75015",
+                    "libelle_commune": "PARIS",
+                    "commune": "75115",
+                    "latitude": "48.8322",
+                    "longitude": "2.2856",
                 }
             ],
         }
@@ -49,6 +58,12 @@ class InfosEntrepriseDepuisSiretTests(TestCase):
             {
                 "nom": "LA POSTE",
                 "adresse": "9 RUE DU COLONEL PIERRE AVIA 75015 PARIS",
+                "adresse_voie": "9 RUE DU COLONEL PIERRE AVIA",
+                "code_postal": "75015",
+                "commune": "PARIS",
+                "code_insee": "75115",
+                "latitude": 48.8322,
+                "longitude": 2.2856,
             },
         )
         mock_get.assert_called_once_with(
