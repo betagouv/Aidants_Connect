@@ -29,6 +29,7 @@ from .aidant_of import AidantOFAdmin
 from .email_stats import AidantEmailStatsAdmin, EmailStatisticsAdmin
 from .habilitation_request import HabilitationRequestAdmin
 from .journal import JournalAdmin
+from .lieu import LieuInterventionAdmin  # noqa: F401
 from .mandat import MandatAdmin
 from .notification import NotificationAdmin  # noqa: F401
 from .organisation import OrganisationAdmin, OrganisationOFAdmin

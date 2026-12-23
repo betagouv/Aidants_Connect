@@ -139,6 +139,12 @@ class Aidant(AbstractUser):
     responsable_de = models.ManyToManyField(
         Organisation, related_name="responsables", blank=True
     )
+    lieux_intervention = models.ManyToManyField(
+        "LieuIntervention",
+        verbose_name="Lieux d’intervention",
+        related_name="aidants",
+        blank=True,
+    )
     can_create_mandats = models.BooleanField(
         default=True,
         verbose_name="Aidant - Peut créer des mandats",

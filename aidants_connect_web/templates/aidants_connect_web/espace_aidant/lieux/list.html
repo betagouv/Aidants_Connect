@@ -1,0 +1,135 @@
+{% extends 'layouts/main.html' %}
+
+{% load ac_common dsfr_tags static %}
+
+{% block title %}Mes lieux d’intervention - Espace Aidant - Aidants Connect{% endblock %}
+
+{% block extracss %}
+  <link href="{% static 'css/lieux-intervention.css' %}" rel="stylesheet">
+{% endblock extracss %}
+
+{% block content %}
+  <div class="fr-container fr-mt-6v">
+    {% include "layouts/_messages.html" %}
+
+    <div class="fr-grid-row fr-grid-row--gutters">
+      <div class="fr-col-12 fr-col-lg-10">
+        <div class="fr-grid-row fr-grid-row--middle fr-grid-row--gutters fr-mt-2v">
+          <div class="fr-col">
+            <h1 class="fr-mb-2w">Mes lieux d’intervention</h1>
+          </div>
+          {% if lieux %}
+            <div class="fr-col-auto">
+              <a
+                href="{% url 'espace_aidant:lieu_intervention_new' %}"
+                id="add_lieu_intervention"
+                class="fr-btn fr-btn--icon-left fr-icon-add-line"
+              >
+                Ajouter un lieu
+              </a>
+            </div>
+          {% endif %}
+        </div>
+
+        <p class="fr-text--lg fr-mb-4w">
+          Indiquez où vous intervenez. Les lieux visibles apparaissent sur la cartographie nationale des lieux d'inclusion numérique.
+        </p>
+
+        {% if lieux %}
+          <div class="fr-grid-row fr-grid-row--middle fr-mb-3w">
+            <div class="fr-col">
+              <p class="fr-text-mention--grey fr-text--sm fr-text--bold fr-mb-0">
+                {{ lieux|length }} LIEU{{ lieux|length|pluralize:"X" }} D’INTERVENTION
+              </p>
+            </div>
+          </div>
+
+        {% for lieu in lieux %}
+          <div class="fr-bordered fr-p-3w fr-mb-3w">
+            <div class="fr-grid-row fr-grid-row--gutters">
+              <div class="fr-col-12 fr-col-md-8">
+                <p class="fr-text-mention--grey fr-text--sm fr-mb-1v">
+                  Mis à jour le {{ lieu.updated_at|date:"d/m/Y" }}
+                </p>
+                <p class="fr-mb-1v">
+                  <a
+                    class="fr-link fr-text--lg fr-text--bold"
+                    href="{% url 'espace_aidant:lieu_intervention_detail' pk=lieu.pk %}"
+                  >
+                    {{ lieu.nom }}
+                  </a>
+                </p>
+                <p class="fr-text--sm fr-mb-2v">{{ lieu.display_adresse }}</p>
+                <ul class="fr-badges-group fr-mb-3v">
+                  {% if lieu.visible_sur_cartographie %}
+                    <li>
+                      <span class="fr-badge fr-badge--success">Visible sur la cartographie</span>
+                    </li>
+                  {% else %}
+                    <li>
+                      <span class="fr-badge">Non visible sur la cartographie</span>
+                    </li>
+                  {% endif %}
+                  <li>
+                    <span class="fr-badge">
+                      {{ lieu.aidants.count }} aidant{{ lieu.aidants.count|pluralize }}
+                    </span>
+                  </li>
+                </ul>
+                <ul class="fr-btns-group fr-btns-group--inline fr-btns-group--sm fr-mb-0">
+                  <li>
+                    <a
+                      class="fr-btn fr-btn--secondary fr-btn--sm"
+                      href="{% url 'espace_aidant:lieu_intervention_detail' pk=lieu.pk %}"
+                    >
+                      Voir le détail
+                    </a>
+                  </li>
+                  <li>
+                    <a
+                      class="fr-btn fr-btn--secondary fr-btn--sm"
+                      href="{% url 'espace_aidant:lieu_intervention_delete' pk=lieu.pk %}"
+                    >
+                      {% if lieu.aidants.count > 1 %}
+                        Se retirer
+                      {% else %}
+                        Supprimer
+                      {% endif %}
+                    </a>
+                  </li>
+                </ul>
+              </div>
+              <div class="fr-col-12 fr-col-md-4">
+                {% if lieu.a_des_coordonnees %}
+                  <div class="lieu-tuile-carte">
+                    <img
+                      src="{{ lieu.static_map_url_small }}"
+                      width="400"
+                      height="267"
+                      class="lieu-tuile-carte__img"
+                      alt="Carte de localisation du lieu « {{ lieu.nom }} » : {{ lieu.display_adresse }}"
+                      loading="lazy"
+                    >
+                    <span class="lieu-tuile-carte__pin" aria-hidden="true"></span>
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+        {% else %}
+          <div class="lieux-vide fr-text--center fr-mb-4v">
+            <p class="fr-mb-3v">Aucun lieu d'intervention n'est encore référencé pour votre activité.</p>
+            <a
+              href="{% url 'espace_aidant:lieu_intervention_new' %}"
+              id="add_lieu_intervention_empty"
+              class="fr-btn fr-btn--icon-left fr-icon-add-line"
+            >
+              Ajouter un lieu
+            </a>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+{% endblock content %}

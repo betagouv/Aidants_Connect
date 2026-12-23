@@ -9,6 +9,7 @@ from .aidant import (
 )
 from .email_stats import AidantEmailStats, EmailStatistics
 from .journal import Journal
+from .lieu import LieuIntervention, LieuInterventionTypologie
 from .mandat import (
     Autorisation,
     AutorisationQuerySet,
@@ -55,6 +56,8 @@ __all__ = [
     FirstConnexionManagerInfo,
     IdGenerator,
     Journal,
+    LieuIntervention,
+    LieuInterventionTypologie,
     LogEmailSending,
     MobileAskingUser,
     Notification,

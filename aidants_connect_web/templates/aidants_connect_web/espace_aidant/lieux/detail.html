@@ -1,0 +1,213 @@
+{% extends 'layouts/main.html' %}
+
+{% load ac_common dsfr_tags static %}
+
+{% block title %}{{ lieu.nom }} - Lieux d’intervention - Aidants Connect{% endblock %}
+
+{% block extracss %}
+  <link href="{% static 'css/lieux-intervention.css' %}" rel="stylesheet">
+{% endblock extracss %}
+
+{% block content %}
+  <div class="fr-container fr-mt-6v">
+    {% include "layouts/_messages.html" %}
+
+    <div class="fr-grid-row fr-grid-row--gutters">
+      <div class="fr-col-12 fr-col-lg-10">
+        <div class="fr-grid-row fr-grid-row--middle fr-grid-row--gutters">
+          <div class="fr-col">
+            <h1 class="fr-mb-0">{{ lieu.nom }}</h1>
+          </div>
+          <div class="fr-col-auto">
+            <a
+              class="fr-btn fr-btn--secondary"
+              href="{% url 'espace_aidant:lieu_intervention_delete' pk=lieu.pk %}"
+            >
+              {% if aidants_du_lieu|length > 1 %}
+                Se retirer de ce lieu
+              {% else %}
+                Supprimer ce lieu
+              {% endif %}
+            </a>
+          </div>
+        </div>
+
+        <ul class="fr-badges-group fr-mt-2v fr-mb-4v">
+          <li>
+            <span class="fr-badge fr-badge--info">{{ lieu.get_typologie_display }}</span>
+          </li>
+          {% if lieu.est_itinerant %}
+            <li><span class="fr-badge fr-badge--purple-glycine">Lieu itinérant</span></li>
+          {% endif %}
+          {% if lieu.visible_sur_cartographie %}
+            <li>
+              <span class="fr-badge fr-badge--success">
+                Visible sur la cartographie nationale
+              </span>
+            </li>
+          {% endif %}
+        </ul>
+
+        <div class="fr-grid-row fr-grid-row--gutters">
+          <div class="fr-col-12 fr-col-lg-8">
+            <div class="fr-bordered fr-p-4w">
+              <div class="fr-grid-row fr-grid-row--middle">
+                <div class="fr-col">
+                  <h2 class="fr-h5 blue-text fr-mb-0">Informations générales</h2>
+                </div>
+                <div class="fr-col-auto">
+                  <a
+                    class="fr-link fr-icon-edit-line"
+                    href="{% url 'espace_aidant:lieu_intervention_edit' pk=lieu.pk %}"
+                  >
+                    Modifier
+                  </a>
+                </div>
+              </div>
+
+              <dl class="fr-mt-3v fr-mb-0">
+                <dt class="fr-text-mention--grey fr-text--sm fr-mb-1v">Nom du lieu d’intervention</dt>
+                <dd class="fr-text--bold fr-mb-3v">{{ lieu.nom }}</dd>
+                <dt class="fr-text-mention--grey fr-text--sm fr-mb-1v">Adresse</dt>
+                <dd class="fr-text--bold fr-mb-3v">{{ lieu.display_adresse }}</dd>
+                <dt class="fr-text-mention--grey fr-text--sm fr-mb-1v">Typologie</dt>
+                <dd class="fr-text--bold fr-mb-3v">{{ lieu.get_typologie_display }}</dd>
+                {% if lieu.siret %}
+                  <dt class="fr-text-mention--grey fr-text--sm fr-mb-1v">SIRET du lieu d’intervention</dt>
+                  <dd class="fr-text--bold fr-mb-3v">{{ lieu.siret }}</dd>
+                {% endif %}
+                <dt class="fr-text-mention--grey fr-text--sm fr-mb-1v">Dernière modification</dt>
+                <dd class="fr-text--bold fr-mb-3v">{{ lieu.updated_at|date:"d/m/Y à H:i" }}</dd>
+                <dt class="fr-text-mention--grey fr-text--sm fr-mb-1v">Créé le</dt>
+                <dd class="fr-text--bold fr-mb-0">{{ lieu.created_at|date:"d/m/Y à H:i" }}</dd>
+              </dl>
+            </div>
+
+            <div class="fr-bordered fr-p-4w fr-mt-4v">
+              <h2 class="fr-h5 blue-text">Personnes rattachées à ce lieu</h2>
+              {% if aidants_du_lieu %}
+                <ul class="fr-mb-0">
+                  {% for aidant in aidants_du_lieu %}
+                    <li>{{ aidant.get_full_name }} ({{ aidant.organisation }})</li>
+                  {% endfor %}
+                </ul>
+              {% else %}
+                <p class="fr-mb-0">Aucune personne rattachée pour le moment.</p>
+              {% endif %}
+            </div>
+
+            {% if not lieu.visible_sur_cartographie %}
+              <div class="fr-callout fr-mt-4v fr-mb-0" id="cartographie-callout">
+                <div class="fr-grid-row fr-grid-row--gutters">
+                  <div class="fr-col-auto fr-mr-3v">
+                    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true" focusable="false" role="img">
+                      <rect width="48" height="48" rx="10" fill="#000091"></rect>
+                      <circle cx="24" cy="24" r="11" fill="none" stroke="#ffffff" stroke-width="2.5"></circle>
+                      <path d="M30.5 17.5l-4.2 8.8-8.8 4.2 4.2-8.8z" fill="#ffffff"></path>
+                    </svg>
+                  </div>
+                  <div class="fr-col">
+                    <h2 class="fr-text--lg bold blue-text fr-mb-1v">
+                      Vous souhaitez rendre visible ce lieu sur la cartographie nationale des lieux d’inclusion numérique&nbsp;?
+                    </h2>
+                    <ul class="fr-raw-list fr-mb-2v">
+                      <li class="fr-icon-edit-line">
+                        Renseignez des informations sur le lieu et les services d’inclusion numérique qui y sont proposés
+                      </li>
+                      <li class="fr-icon-eye-line">
+                        Gagnez en visibilité et orientez les bénéficiaires grâce à la cartographie
+                      </li>
+                    </ul>
+                    <a
+                      class="fr-link fr-link--icon-right fr-icon-external-link-line"
+                      href="https://inclusion-numerique.anct.gouv.fr/lieux?mtm_campaign=aidantconnect"
+                      target="_blank"
+                      rel="noopener external"
+                    >
+                      En savoir plus sur la cartographie
+                    </a>
+                  </div>
+                </div>
+              </div>
+            {% endif %}
+
+            <div class="fr-bordered fr-p-3w fr-mt-4v">
+              <form
+                method="post"
+                action="{% url 'espace_aidant:lieu_intervention_toggle_cartographie' pk=lieu.pk %}"
+                data-controller="lieu-cartographie-toggle"
+              >
+                {% csrf_token %}
+                <div class="fr-toggle fr-toggle--label-left">
+                  <input
+                    type="checkbox"
+                    class="fr-toggle__input"
+                    id="toggle-cartographie"
+                    name="visible_sur_cartographie"
+                    {% if lieu.visible_sur_cartographie %}checked{% endif %}
+                    data-action="change->lieu-cartographie-toggle#submit"
+                  >
+                  <label
+                    class="fr-toggle__label"
+                    for="toggle-cartographie"
+                    data-fr-checked-label="Activé"
+                    data-fr-unchecked-label="Désactivé"
+                  >
+                    Rendre ce lieu d’intervention visible sur la cartographie
+                  </label>
+                </div>
+              </form>
+            </div>
+
+            <div class="fr-btns-group fr-btns-group--inline fr-mt-4v">
+              <a
+                class="fr-btn fr-btn--secondary"
+                href="{% url 'espace_aidant:lieux_intervention' %}"
+              >
+                Retour à la liste
+              </a>
+            </div>
+          </div>
+
+          <div class="fr-col-12 fr-col-lg-4">
+            <div class="fr-bordered fr-p-3w">
+              <h2 class="fr-h5 blue-text">Localisation</h2>
+              {% if lieu.a_des_coordonnees %}
+                <div class="lieu-carte fr-mt-2v">
+                  <img
+                    src="{{ lieu.static_map_url_small }}"
+                    width="400"
+                    height="267"
+                    class="lieu-carte__img"
+                    alt="Carte de localisation du lieu « {{ lieu.nom }} » : {{ lieu.display_adresse }}"
+                    loading="lazy"
+                  >
+                  <span class="lieu-carte__pin" aria-hidden="true"></span>
+                </div>
+                <p class="fr-text--sm fr-text-mention--grey fr-mt-1v fr-mb-0">
+                  Carte : Plan IGN v2 © IGN —
+                  <a href="https://cartes.gouv.fr/" target="_blank" rel="noopener external">cartes.gouv.fr</a>
+                  (WMS Géoplateforme, data.geopf.fr)
+                </p>
+              {% else %}
+                <div class="fr-alert fr-alert--info fr-mb-0">
+                  <p>
+                    {% if lieu.est_itinerant %}
+                      Ce lieu est itinérant : aucune adresse fixe à géolocaliser.
+                    {% else %}
+                      L’adresse de ce lieu n’a pas pu être géolocalisée pour le moment.
+                    {% endif %}
+                  </p>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+{% endblock content %}
+
+{% block extrajs %}
+  <script type="module" src="{% static 'js/lieu-cartographie-toggle.mjs' %}"></script>
+{% endblock extrajs %}

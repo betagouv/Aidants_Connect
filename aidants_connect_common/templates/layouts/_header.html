@@ -108,6 +108,16 @@
                     Mandats
                   </a>
                 </li>
+                <li class="fr-nav__item">
+                  <a
+                    class="fr-nav__link"
+                    target="_self"
+                    href="{% url 'espace_aidant:lieux_intervention' %}"
+                    {% if view_name|startswith:'espace_aidant:lieu' %}aria-current="page"{% endif %}
+                  >
+                    Mes lieux d’intervention
+                  </a>
+                </li>
                 {% if request.user.can_create_mandats %}
                   <li class="fr-nav__item">
                     <a

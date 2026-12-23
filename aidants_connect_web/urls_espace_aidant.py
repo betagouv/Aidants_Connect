@@ -2,6 +2,7 @@ from django.urls import path, re_path
 
 from aidants_connect_web.views import (
     espace_aidant,
+    lieux,
     mandat,
     notifications,
     renew_mandat,
@@ -144,5 +145,40 @@ urlpatterns = [
         "notifications/<int:notification_id>/marquer/",
         notifications.MarkNotification.as_view(),
         name="notification_mark",
+    ),
+    path(
+        "lieux/",
+        lieux.LieuxInterventionListView.as_view(),
+        name="lieux_intervention",
+    ),
+    path(
+        "lieux/ajouter/",
+        lieux.LieuInterventionCreateView.as_view(),
+        name="lieu_intervention_new",
+    ),
+    path(
+        "lieux/ajouter/siret/",
+        lieux.lieu_intervention_siret_lookup,
+        name="lieu_intervention_siret_lookup",
+    ),
+    path(
+        "lieux/<int:pk>/",
+        lieux.LieuInterventionDetailView.as_view(),
+        name="lieu_intervention_detail",
+    ),
+    path(
+        "lieux/<int:pk>/cartographie/",
+        lieux.lieu_intervention_toggle_cartographie,
+        name="lieu_intervention_toggle_cartographie",
+    ),
+    path(
+        "lieux/<int:pk>/modifier/",
+        lieux.LieuInterventionUpdateView.as_view(),
+        name="lieu_intervention_edit",
+    ),
+    path(
+        "lieux/<int:pk>/supprimer/",
+        lieux.LieuInterventionDeleteView.as_view(),
+        name="lieu_intervention_delete",
     ),
 ]

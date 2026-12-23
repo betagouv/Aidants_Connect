@@ -17,6 +17,10 @@ class ACAuthService(AuthService):
     def __init__(self, token=False):
 
         self.token = token
+        # api_insee >= 1.5 references `credentials` on requests when an HTTP
+        # error (401) occurs: initialize it so the real error is raised
+        # instead of an AttributeError.
+        self.credentials = None
 
 
 class ACApiInsee(ApiInsee):
