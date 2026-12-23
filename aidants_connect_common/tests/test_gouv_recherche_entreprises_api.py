@@ -2,7 +2,7 @@ from unittest.mock import patch
 
 from django.test import TestCase, override_settings
 
-from requests.exceptions import RequestException
+from requests.exceptions import HTTPError, RequestException
 
 from aidants_connect_common.utils import gouv_recherche_entreprises_api as api
 from aidants_connect_common.utils.gouv_recherche_entreprises_api import (
@@ -70,6 +70,7 @@ class InfosEntrepriseDepuisSiretTests(TestCase):
             API_URL,
             params={"q": SIRET, "page": 1, "per_page": 1},
             headers={"Accept": "application/json"},
+            timeout=api.API_TIMEOUT,
         )
 
     @patch.object(api.python_request, "get")
@@ -90,3 +91,14 @@ class InfosEntrepriseDepuisSiretTests(TestCase):
     def test_request_error_returns_none(self, mock_get):
         mock_get.side_effect = RequestException("boom")
         self.assertIsNone(infos_entreprise_depuis_siret(SIRET))
+
+    @patch.object(api.python_request, "get")
+    def test_http_error_returns_none(self, mock_get):
+        mock_get.return_value.raise_for_status.side_effect = HTTPError("boom")
+        self.assertIsNone(infos_entreprise_depuis_siret(SIRET))
+
+    @patch.object(api.python_request, "get")
+    def test_timeout_is_passed_to_request(self, mock_get):
+        mock_get.return_value.json.return_value = REPONSE
+        infos_entreprise_depuis_siret(SIRET)
+        self.assertEqual(mock_get.call_args.kwargs["timeout"], api.API_TIMEOUT)

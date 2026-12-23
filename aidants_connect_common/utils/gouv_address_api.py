@@ -10,6 +10,10 @@ from requests.exceptions import RequestException
 
 logger = logging.getLogger()
 
+# (connect, read) timeout in seconds for calls to the adresse.data.gouv.fr API,
+# so a slow or unavailable remote service cannot hold a worker indefinitely.
+API_TIMEOUT = (2, 5)
+
 
 class AddressType(Enum):
     HOUSENUMBER = "housenumber"
@@ -69,11 +73,14 @@ def search_adresses(query_string: str) -> List[Address]:
         return []
 
     try:
-        result = python_request.get(
+        response = python_request.get(
             settings.GOUV_ADDRESS_SEARCH_API_BASE_URL,
             params={"q": query_string},
             headers={"Accept": "application/json"},
-        ).json()
+            timeout=API_TIMEOUT,
+        )
+        response.raise_for_status()
+        result = response.json()
     except RequestException as e:
         logger.warning("Address API did not respond correctly", exc_info=e)
         return []
@@ -109,11 +116,14 @@ def geocode_adresse_complete(query_string: str) -> Optional[dict]:
         return None
 
     try:
-        result = python_request.get(
+        response = python_request.get(
             settings.GOUV_ADDRESS_SEARCH_API_BASE_URL,
             params={"q": query_string, "limit": 1},
             headers={"Accept": "application/json"},
-        ).json()
+            timeout=API_TIMEOUT,
+        )
+        response.raise_for_status()
+        result = response.json()
     except RequestException as e:
         logger.warning("Address API did not respond correctly", exc_info=e)
         return None

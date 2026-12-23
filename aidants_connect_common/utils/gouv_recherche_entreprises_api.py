@@ -8,6 +8,10 @@ from requests.exceptions import RequestException
 
 logger = logging.getLogger()
 
+# (connect, read) timeout in seconds for calls to the Recherche d'entreprises
+# API, so a slow or unavailable remote service cannot hold a worker indefinitely.
+API_TIMEOUT = (2, 5)
+
 
 def _build_street_address(etablissement: dict) -> str:
     """
@@ -41,11 +45,14 @@ def infos_entreprise_depuis_siret(siret: str) -> Optional[dict]:
         return None
 
     try:
-        result = python_request.get(
+        response = python_request.get(
             settings.RECHERCHE_ENTREPRISES_API_BASE_URL,
             params={"q": siret, "page": 1, "per_page": 1},
             headers={"Accept": "application/json"},
-        ).json()
+            timeout=API_TIMEOUT,
+        )
+        response.raise_for_status()
+        result = response.json()
     except RequestException as e:
         logger.warning(
             "Recherche d'entreprises API did not respond correctly", exc_info=e
