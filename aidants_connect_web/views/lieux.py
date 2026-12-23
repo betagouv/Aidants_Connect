@@ -221,6 +221,9 @@ class LieuInterventionDeleteView(DeleteView):
     template_name = "aidants_connect_web/espace_aidant/lieux/confirm_delete.html"
     context_object_name = "lieu"
     success_url = reverse_lazy("espace_aidant:lieux_intervention")
+    # DeletionMixin implements HTTP DELETE, which calls self.object.delete()
+    # directly and would bypass form_valid() (and its shared-location guard).
+    http_method_names = ["get", "post", "head", "options"]
 
     def get_queryset(self):
         return LieuIntervention.objects.pour_aidant(self.request.user)

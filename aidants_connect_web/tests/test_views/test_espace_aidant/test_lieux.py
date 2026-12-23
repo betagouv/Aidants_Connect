@@ -626,6 +626,17 @@ class LieuInterventionDeleteViewTests(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertTrue(LieuIntervention.objects.filter(pk=self.lieu.pk).exists())
 
+    def test_delete_method_is_not_allowed(self):
+        autre_aidant = AidantFactory()
+        self.lieu.aidants.add(autre_aidant)
+        self.client.force_login(self.aidant)
+
+        response = self.client.delete(self.url)
+
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(LieuIntervention.objects.filter(pk=self.lieu.pk).exists())
+        self.assertEqual(self.lieu.aidants.count(), 2)
+
     def test_anonymous_user_is_redirected_to_login(self):
         response = self.client.get(self.url)
         self.assertRedirects(
