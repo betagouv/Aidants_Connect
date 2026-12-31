@@ -67,7 +67,7 @@ class Notification(MarkdownContentMixin):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     # Can't be manually acknowledged if manual ack is disabled
                     ~(Q(must_ack=False) & Q(was_ack=True))
                     # Can't both have no expiration date and be not acknoledgeable

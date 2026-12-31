@@ -2,9 +2,24 @@ from django.conf import settings
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.forms import Media, RadioSelect, Select, Widget
 from django.templatetags.static import static
+from django.utils.choices import BaseChoiceIterator
 from django.utils.html import html_safe
 
 from aidants_connect_common.templatetags.form_extras import merge_html_attr_values
+
+
+class DetailedChoices(BaseChoiceIterator):
+    """Choix dont les libellés sont des dict, lus par DetailedRadioSelect.
+
+    Django >= 5.0 prendrait ces dict pour des groupes d'options ; il ne
+    normalise pas un BaseChoiceIterator, qui garde donc les libellés intacts.
+    """
+
+    def __init__(self, choices):
+        self.choices = list(choices)
+
+    def __iter__(self):
+        return iter(self.choices)
 
 
 @html_safe

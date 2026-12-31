@@ -52,7 +52,7 @@ class ImportAidantTests(FunctionalTestCase):
 
         submit_button = self.selenium.find_element(By.XPATH, "//input[@type='submit']")
         submit_button.click()
-        django_admin_title = self.selenium.find_element(By.TAG_NAME, "h1").text
+        django_admin_title = self.selenium.find_element(By.ID, "site-name").text
         self.assertEqual(django_admin_title, "Administration de Django")
 
     def import_file(self, path):

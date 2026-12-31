@@ -37,7 +37,7 @@ from aidants_connect_common.forms import (
     ErrorCodesManipulationMixin,
     PatchedForm,
 )
-from aidants_connect_common.widgets import JSModulePath, NoopWidget
+from aidants_connect_common.widgets import DetailedChoices, JSModulePath, NoopWidget
 from aidants_connect_web.constants import (
     AddAidantProfileChoice,
     HabilitationRequestCourseType,
@@ -362,7 +362,7 @@ class MandatForm(PatchedForm):
     ]
     duree = forms.ChoiceField(
         label="Choisissez la durée du mandat",
-        choices=DUREES,
+        choices=DetailedChoices(DUREES),
         required=True,
         initial=3,
         error_messages={"required": _("Veuillez sélectionner la durée du mandat.")},
@@ -372,10 +372,10 @@ class MandatForm(PatchedForm):
     def __init__(self, organisation: Organisation, *args, **kwargs):
         self.organisation = organisation
         super().__init__(*args, **kwargs)
-        self.fields["demarche"].choices = [
+        self.fields["demarche"].choices = DetailedChoices(
             (key, settings.DEMARCHES[key])
             for key in self.organisation.allowed_demarches
-        ]
+        )
 
 
 class OTPForm(DsfrBaseForm):
@@ -1505,7 +1505,7 @@ class CoReferentNonAidantRequestForm(forms.ModelForm, DsfrBaseForm):
 
 class OrganisationRestrictDemarchesForm(PatchedForm):
     demarches = forms.MultipleChoiceField(
-        choices=[(key, value) for key, value in settings.DEMARCHES.items()],
+        choices=DetailedChoices(settings.DEMARCHES.items()),
         required=True,
         widget=MandatDemarcheSelect,
         error_messages={

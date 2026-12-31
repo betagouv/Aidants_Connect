@@ -1,4 +1,5 @@
 from datetime import datetime
+from datetime import timezone as dt_timezone
 
 from django.conf import settings
 from django.test import TestCase, tag
@@ -373,7 +374,7 @@ class ActiveMandatsStatisticsTests(TestCase):
         cls.expired_mandat = MandatFactory(
             organisation=cls.orga,
             usager=UsagerFactory(),
-            expiration_date=datetime(year=2000, month=1, day=1, tzinfo=timezone.utc),
+            expiration_date=datetime(year=2000, month=1, day=1, tzinfo=dt_timezone.utc),
         )
         AutorisationFactory(mandat=cls.expired_mandat)
 
@@ -415,12 +416,12 @@ class MandatsEvolutionStatisticsTests(TestCase):
         MandatFactory(
             organisation=orga,
             usager=usager_one,
-            creation_date=datetime(2024, 1, 15, tzinfo=timezone.utc),
+            creation_date=datetime(2024, 1, 15, tzinfo=dt_timezone.utc),
         )
         MandatFactory(
             organisation=orga,
             usager=usager_two,
-            creation_date=datetime(2024, 2, 10, tzinfo=timezone.utc),
+            creation_date=datetime(2024, 2, 10, tzinfo=dt_timezone.utc),
         )
 
         series = get_monthly_series(
@@ -436,17 +437,17 @@ class MandatsEvolutionStatisticsTests(TestCase):
         MandatFactory(
             organisation=orga,
             usager=UsagerFactory(),
-            creation_date=datetime(2023, 3, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2023, 3, 1, tzinfo=dt_timezone.utc),
         )
         MandatFactory(
             organisation=orga,
             usager=UsagerFactory(),
-            creation_date=datetime(2023, 4, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2023, 4, 1, tzinfo=dt_timezone.utc),
         )
         MandatFactory(
             organisation=orga,
             usager=UsagerFactory(),
-            creation_date=datetime(2024, 2, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2024, 2, 1, tzinfo=dt_timezone.utc),
         )
 
         series = get_monthly_series(
@@ -475,13 +476,13 @@ class DemarchesEvolutionStatisticsTests(TestCase):
                 organisation=orga,
                 aidant=aidant,
                 action=JournalActionKeywords.USE_AUTORISATION,
-                creation_date=datetime(2023, month, 1, tzinfo=timezone.utc),
+                creation_date=datetime(2023, month, 1, tzinfo=dt_timezone.utc),
             )
         JournalFactory(
             organisation=orga,
             aidant=aidant,
             action=JournalActionKeywords.USE_AUTORISATION,
-            creation_date=datetime(2024, 2, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2024, 2, 1, tzinfo=dt_timezone.utc),
         )
 
         series = get_monthly_series(
@@ -515,7 +516,7 @@ class PersonnesAccompagneesEvolutionStatisticsTests(TestCase):
             aidant=aidant,
             usager=usager_one,
             action=JournalActionKeywords.USE_AUTORISATION,
-            creation_date=datetime(2021, 1, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2021, 1, 1, tzinfo=dt_timezone.utc),
         )
         # Later démarches for the same usager must not create a new "personne"
         JournalFactory(
@@ -523,7 +524,7 @@ class PersonnesAccompagneesEvolutionStatisticsTests(TestCase):
             aidant=aidant,
             usager=usager_one,
             action=JournalActionKeywords.USE_AUTORISATION,
-            creation_date=datetime(2023, 5, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2023, 5, 1, tzinfo=dt_timezone.utc),
         )
         # New people during the window
         JournalFactory(
@@ -531,14 +532,14 @@ class PersonnesAccompagneesEvolutionStatisticsTests(TestCase):
             aidant=aidant,
             usager=usager_two,
             action=JournalActionKeywords.USE_AUTORISATION,
-            creation_date=datetime(2023, 4, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2023, 4, 1, tzinfo=dt_timezone.utc),
         )
         JournalFactory(
             organisation=orga,
             aidant=aidant,
             usager=usager_three,
             action=JournalActionKeywords.USE_AUTORISATION,
-            creation_date=datetime(2024, 2, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2024, 2, 1, tzinfo=dt_timezone.utc),
         )
 
         series = get_personnes_accompagnees_monthly_series(

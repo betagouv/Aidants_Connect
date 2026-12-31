@@ -202,20 +202,20 @@ class Aidant(AbstractUser):
         verbose_name = "aidant"
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     Q(referent_non_aidant=False)
                     | Q(referent_non_aidant=True, can_create_mandats=False)
                 ),
                 name="referent_non_aidant_and_can_create_mandats_incompatible",
             ),
             # models.CheckConstraint(
-            #     check=(
+            #     condition=(
             #          Q(is_of_user=False, can_create_mandats=True)
             #     ),
             #     name="is_of_user_and_can_create_mandats_incompatible",
             # ),
             # models.CheckConstraint(
-            #     check=(
+            #     condition=(
             #         Q(is_of_user=False, referent_non_aidant=True)
             #     ),
             #     name="is_of_user_and_is_referent_incompatible",

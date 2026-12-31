@@ -4,9 +4,7 @@ from typing import List, Tuple
 
 from django.conf import settings
 from django.db.models import Choices, IntegerChoices, TextChoices
-from django.db.models.enums import ChoicesMeta as DjangoChoicesMeta
-
-# from django.db.models.enums import ChoicesType as DjangoChoicesMeta
+from django.db.models.enums import ChoicesType as DjangoChoicesMeta
 from django.utils.functional import Promise, classproperty
 from django.utils.safestring import mark_safe
 from django.utils.timezone import now
@@ -77,7 +75,9 @@ class DictChoicesMeta(ChoicesMeta):
 
 
 class ChoicesEnum(Choices, metaclass=ChoicesMeta):
-    pass
+    def __str__(self):
+        # Django 5.0 a supprimé Choices.__str__ : on garde la valeur (cf. 4.2).
+        return str(self.value)
 
 
 class TextChoicesEnum(str, ChoicesEnum):
@@ -90,6 +90,10 @@ class DictChoices(Choices, metaclass=DictChoicesMeta):
     Provide a .model_choices property to use in models.Model
     classes fields
     """
+
+    def __str__(self):
+        # Django 5.0 a supprimé Choices.__str__ : on garde la valeur (cf. 4.2).
+        return str(self.value)
 
     @staticmethod
     def _human_readable_name(enum_item):

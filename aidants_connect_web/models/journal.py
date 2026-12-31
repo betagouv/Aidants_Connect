@@ -183,7 +183,7 @@ class Journal(models.Model):
         constraints = [
             # All infos are set when creating a journal for remote mandate by SMS
             models.CheckConstraint(
-                check=(
+                condition=(
                     ~Q(
                         action__in=[
                             JournalActionKeywords.REMOTE_SMS_CONSENT_SENT,

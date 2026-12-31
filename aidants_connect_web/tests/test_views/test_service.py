@@ -1,5 +1,6 @@
 import os
 from datetime import datetime
+from datetime import timezone as dt_timezone
 from urllib.parse import urlencode
 
 from django.conf import settings
@@ -238,13 +239,13 @@ class StatistiquesTests(TestCase):
         # jacqueline has an expired autorisation and no active autorisations
         usager_jacqueline = UsagerFactory(
             given_name="Jacqueline",
-            creation_date=datetime(year=2000, month=1, day=1, tzinfo=timezone.utc),
+            creation_date=datetime(year=2000, month=1, day=1, tzinfo=dt_timezone.utc),
             sub="new_sub_for_jacqueline",
         )
         mandat_houlbec_jacqueline = MandatFactory(
             organisation=mairie_de_houlbec,
             usager=usager_jacqueline,
-            expiration_date=datetime(year=2000, month=1, day=1, tzinfo=timezone.utc),
+            expiration_date=datetime(year=2000, month=1, day=1, tzinfo=dt_timezone.utc),
         )
 
         autorisation_justice_houlbec_jacqueline = AutorisationFactory(
@@ -261,7 +262,7 @@ class StatistiquesTests(TestCase):
             autorisation=autorisation_justice_houlbec_jacqueline.id,
         )
         Journal.objects.filter(usager=usager_jacqueline).update(
-            creation_date=datetime(year=2000, month=1, day=1, tzinfo=timezone.utc)
+            creation_date=datetime(year=2000, month=1, day=1, tzinfo=dt_timezone.utc)
         )
 
     def test_stats_url_triggers_the_statistiques_view(self):
@@ -383,13 +384,13 @@ class StatistiquesTests(TestCase):
             MandatFactory(
                 organisation=orga,
                 usager=UsagerFactory(),
-                creation_date=datetime(2020, 1, 1, tzinfo=timezone.utc),
+                creation_date=datetime(2020, 1, 1, tzinfo=dt_timezone.utc),
             )
         # One mandat during the last complete month (2026-05)
         MandatFactory(
             organisation=orga,
             usager=UsagerFactory(),
-            creation_date=datetime(2026, 5, 10, tzinfo=timezone.utc),
+            creation_date=datetime(2026, 5, 10, tzinfo=dt_timezone.utc),
         )
 
         response = self.client.get(reverse("statistiques"))
@@ -418,10 +419,10 @@ class StatistiquesTests(TestCase):
             usager=usager_existing,
             action="use_autorisation",
             demarche="argent",
-            creation_date=datetime(2020, 1, 1, tzinfo=timezone.utc),
+            creation_date=datetime(2020, 1, 1, tzinfo=dt_timezone.utc),
         )
         Journal.objects.filter(usager=usager_existing).update(
-            creation_date=datetime(2020, 1, 1, tzinfo=timezone.utc)
+            creation_date=datetime(2020, 1, 1, tzinfo=dt_timezone.utc)
         )
         # Same person again in-window must not increase monthly count
         Journal.objects.create(
@@ -432,7 +433,7 @@ class StatistiquesTests(TestCase):
             demarche="famille",
         )
         Journal.objects.filter(usager=usager_existing, demarche="famille").update(
-            creation_date=datetime(2026, 5, 10, tzinfo=timezone.utc)
+            creation_date=datetime(2026, 5, 10, tzinfo=dt_timezone.utc)
         )
         # New person during last complete month
         Journal.objects.create(
@@ -443,7 +444,7 @@ class StatistiquesTests(TestCase):
             demarche="logement",
         )
         Journal.objects.filter(usager=usager_new).update(
-            creation_date=datetime(2026, 5, 12, tzinfo=timezone.utc)
+            creation_date=datetime(2026, 5, 12, tzinfo=dt_timezone.utc)
         )
 
         response = self.client.get(reverse("statistiques"))
