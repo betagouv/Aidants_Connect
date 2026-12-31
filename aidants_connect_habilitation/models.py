@@ -77,13 +77,18 @@ class Person(models.Model):
         return f"{self.first_name} {self.last_name}"
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, *, force_insert=False, force_update=False, using=None, update_fields=None
     ):
         if self.email:
             self.email = self.email.lower()
         if update_fields is not None:
             update_fields = {"email"}.union(update_fields)
-        super().save(force_insert, force_update, using, update_fields)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     def get_full_name(self):
         return str(self)
@@ -233,7 +238,7 @@ class Manager(PersonWithResponsibilities):
         constraints = (
             models.CheckConstraint(
                 name="habilitation_request_null_when_manager_is_not_aidant",
-                check=models.Q(is_aidant=True)
+                condition=models.Q(is_aidant=True)
                 | models.Q(habilitation_request__isnull=True),
             ),
         )
@@ -574,7 +579,7 @@ class OrganisationRequest(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                check=(
+                condition=(
                     (
                         ~Q(type_id=RequestOriginConstants.OTHER.value)
                         & Q(type_other__isnull_or_blank=True)
@@ -587,7 +592,7 @@ class OrganisationRequest(models.Model):
                 name="type_other_correctly_set",
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     (
                         Q(is_private_org=True)
                         & Q(partner_administration__isnull_or_blank=False)
@@ -600,7 +605,7 @@ class OrganisationRequest(models.Model):
                 name="partner_administration_if_org_is_private",
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     (
                         Q(france_services_label=True)
                         & Q(france_services_number__isnull_or_blank=False)
@@ -613,22 +618,22 @@ class OrganisationRequest(models.Model):
                 name="immatriculation_number_if_france_services_label",
             ),
             models.CheckConstraint(
-                check=Q(status=RequestStatusConstants.NEW.name)
+                condition=Q(status=RequestStatusConstants.NEW.name)
                 | (~Q(status=RequestStatusConstants.NEW.name) & Q(cgu=True)),
                 name="cgu_checked",
             ),
             models.CheckConstraint(
-                check=Q(status=RequestStatusConstants.NEW.name)
+                condition=Q(status=RequestStatusConstants.NEW.name)
                 | (~Q(status=RequestStatusConstants.NEW.name) & Q(not_free=True)),
                 name="not_free_checked",
             ),
             models.CheckConstraint(
-                check=Q(status=RequestStatusConstants.NEW.name)
+                condition=Q(status=RequestStatusConstants.NEW.name)
                 | (~Q(status=RequestStatusConstants.NEW.name) & Q(dpo=True)),
                 name="dpo_checked",
             ),
             models.CheckConstraint(
-                check=Q(status=RequestStatusConstants.NEW.name)
+                condition=Q(status=RequestStatusConstants.NEW.name)
                 | (
                     ~Q(status=RequestStatusConstants.NEW.name)
                     & Q(professionals_only=True)
@@ -636,14 +641,14 @@ class OrganisationRequest(models.Model):
                 name="professionals_only_checked",
             ),
             models.CheckConstraint(
-                check=Q(status=RequestStatusConstants.NEW.name)
+                condition=Q(status=RequestStatusConstants.NEW.name)
                 | (
                     ~Q(status=RequestStatusConstants.NEW.name) & Q(without_elected=True)
                 ),
                 name="without_elected_checked",
             ),
             models.CheckConstraint(
-                check=Q(status=RequestStatusConstants.NEW.name)
+                condition=Q(status=RequestStatusConstants.NEW.name)
                 | (
                     ~Q(status=RequestStatusConstants.NEW.name)
                     & Q(manager__isnull=False)

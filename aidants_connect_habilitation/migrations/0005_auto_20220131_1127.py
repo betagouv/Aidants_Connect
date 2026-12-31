@@ -1,5 +1,6 @@
-from django.db import migrations, models
 import django.db.models.deletion
+from django.db import migrations, models
+
 import phonenumber_field.modelfields
 
 
@@ -236,7 +237,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("draft_id__isnull", False),
                     models.Q(("draft_id__isnull", True), ("manager__isnull", False)),
                     _connector="OR",
@@ -247,7 +248,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("draft_id__isnull", False),
                     models.Q(
                         ("draft_id__isnull", True),

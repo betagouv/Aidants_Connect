@@ -200,4 +200,5 @@ class OrganisationRequestAdminTests(TestCase):
         url_root = f"otpadmin:{OrganisationRequest._meta.app_label}_{OrganisationRequest.__name__.lower()}"  # noqa
         url = reverse(url_root + "_change", args=(org_request.pk,))
         response = self.amac_client.get(url)
-        self.assertContains(response, "<h2>Référent</h2>")
+        # Depuis Django 5.1, l'en-tête d'inline porte des attributs et des espaces.
+        self.assertRegex(response.content.decode(), r"<h2[^>]*>\s*Référent\s*</h2>")

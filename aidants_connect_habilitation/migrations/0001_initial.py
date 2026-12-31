@@ -262,7 +262,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     models.Q(
                         models.Q(_negated=True, type_id=12),
                         ("type_other__isnull", True),
@@ -276,26 +276,26 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(cgu=True), name="cgu_checked"
+                condition=models.Q(cgu=True), name="cgu_checked"
             ),
         ),
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(dpo=True), name="dpo_checked"
+                condition=models.Q(dpo=True), name="dpo_checked"
             ),
         ),
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(professionals_only=True),
+                condition=models.Q(professionals_only=True),
                 name="professionals_only_checked",
             ),
         ),
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(without_elected=True), name="without_elected_checked"
+                condition=models.Q(without_elected=True), name="without_elected_checked"
             ),
         ),
     ]

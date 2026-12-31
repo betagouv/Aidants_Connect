@@ -55,8 +55,8 @@ class PatchedErrorList(ErrorList):
     template_name = template_name_ul = "forms/errors/list/ul.html"
     template_name_text = "forms/errors/list/text.txt"
 
-    def __init__(self, initlist=None, error_class=None, renderer=None):
-        super().__init__(initlist, error_class, renderer)
+    def __init__(self, initlist=None, error_class=None, renderer=None, **kwargs):
+        super().__init__(initlist, error_class, renderer, **kwargs)
         self._error_codes = None
 
     @property

@@ -64,7 +64,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='formationtype',
-            constraint=models.CheckConstraint(check=models.Q(('label__isnull_or_blank', False)), name='not_blank_label'),
+            constraint=models.CheckConstraint(condition=models.Q(('label__isnull_or_blank', False)), name='not_blank_label'),
         ),
         migrations.AddField(
             model_name='formationattendant',
@@ -87,15 +87,15 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='formation',
-            constraint=models.CheckConstraint(check=models.Q(('start_datetime__lt', models.F('end_datetime'))), name='must_starts_before_it_ends'),
+            constraint=models.CheckConstraint(condition=models.Q(('start_datetime__lt', models.F('end_datetime'))), name='must_starts_before_it_ends'),
         ),
         migrations.AddConstraint(
             model_name='formation',
-            constraint=models.CheckConstraint(check=models.Q(('duration__gt', 0)), name='must_be_a_non_0_duration'),
+            constraint=models.CheckConstraint(condition=models.Q(('duration__gt', 0)), name='must_be_a_non_0_duration'),
         ),
         migrations.AddConstraint(
             model_name='formation',
-            constraint=models.CheckConstraint(check=models.Q(('max_attendants__gt', 0)), name='cant_have_0_max_attendants'),
+            constraint=models.CheckConstraint(condition=models.Q(('max_attendants__gt', 0)), name='cant_have_0_max_attendants'),
         ),
         pgtrigger.migrations.AddTrigger(
             model_name='formationattendant',

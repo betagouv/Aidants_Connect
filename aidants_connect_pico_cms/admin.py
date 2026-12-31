@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.admin import ModelAdmin, register
+from django.db.models import URLField
 from django.forms import models
 from django.urls import reverse_lazy
 from django.utils.safestring import mark_safe
@@ -45,6 +46,7 @@ class CmsAdmin(VisibleToAdminMetier, ModelAdmin):
 
 @register(Testimony, site=admin_site)
 class TestimonyAdmin(CmsAdmin):
+    formfield_overrides = {URLField: {"assume_scheme": "https"}}
     fieldsets = (
         ("Contenu", {"fields": ("name", "job", "quote", "body")}),
         (

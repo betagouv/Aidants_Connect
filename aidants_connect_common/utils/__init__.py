@@ -112,14 +112,10 @@ class PGTriggerExtendedFunc(pgtrigger.Func):
         super().__init__(dedent(re.sub(r"[ \t\r\f\v]+\n", "\n", func)).strip())
         self.additionnal_models = additionnal_models or {}
 
-    def render(self, model: models.Model) -> str:
-        fields = pgtrigger.utils.AttrDict(
-            {field.name: field for field in model._meta.fields}
-        )
-        columns = pgtrigger.utils.AttrDict(
-            {field.name: field.column for field in model._meta.fields}
-        )
-        format_parameters = {"meta": model._meta, "fields": fields, "columns": columns}
+    def render(self, **kwargs) -> str:
+        # Rend le SQL avec meta/fields/columns du modèle du trigger (fournis par
+        # pgtrigger) et ceux des modèles additionnels, préfixés par leur clé.
+        format_parameters = dict(kwargs)
         for prefix, additionnal_model in self.additionnal_models.items():
             format_parameters.update(
                 {

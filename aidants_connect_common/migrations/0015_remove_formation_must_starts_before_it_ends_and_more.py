@@ -16,6 +16,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='formation',
-            constraint=models.CheckConstraint(check=models.Q(('start_datetime__lte', models.F('end_datetime'))), name='must_starts_before_or_equal_it_ends'),
+            constraint=models.CheckConstraint(condition=models.Q(('start_datetime__lte', models.F('end_datetime'))), name='must_starts_before_or_equal_it_ends'),
         ),
     ]

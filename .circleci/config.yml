@@ -12,7 +12,7 @@ parameters:
     default: "3.11.10-browsers"
   db-img-tag:
     type: string
-    default: "12.12"
+    default: "16.4"
   workingdir:
     type: string
     default: "~/repo"

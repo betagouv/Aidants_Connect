@@ -77,13 +77,18 @@ class Commune(models.Model):
         return f"{self.name} ({self.insee_code})"
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, *, force_insert=False, force_update=False, using=None, update_fields=None
     ):
         """
         WARNING: Do not override, this logic won't be called when importing from
         INSEE's CSV.
         """
-        super().save(force_insert, force_update, using, update_fields)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
 
 class MarkdownContentMixin(models.Model):
@@ -107,7 +112,7 @@ class FormationType(models.Model):
         verbose_name_plural = "Types de formation"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(label__isnull_or_blank=False), name="not_blank_label"
+                condition=models.Q(label__isnull_or_blank=False), name="not_blank_label"
             )
         ]
 
@@ -162,7 +167,7 @@ class FormationOrganization(models.Model):
         verbose_name_plural = "Organismes de formation"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(name__isnull_or_blank=False), name="not_blank_name"
+                condition=models.Q(name__isnull_or_blank=False), name="not_blank_name"
             )
         ]
 
@@ -339,14 +344,15 @@ class Formation(models.Model):
         verbose_name_plural = "Sessions"
         constraints = [
             models.CheckConstraint(
-                check=models.Q(start_datetime__lte=models.F("end_datetime")),
+                condition=models.Q(start_datetime__lte=models.F("end_datetime")),
                 name="must_starts_before_or_equal_it_ends",
             ),
             models.CheckConstraint(
-                check=models.Q(duration__gt=0), name="must_be_a_non_0_duration"
+                condition=models.Q(duration__gt=0), name="must_be_a_non_0_duration"
             ),
             models.CheckConstraint(
-                check=models.Q(max_attendants__gt=0), name="cant_have_0_max_attendants"
+                condition=models.Q(max_attendants__gt=0),
+                name="cant_have_0_max_attendants",
             ),
         ]
 

@@ -62,7 +62,7 @@ class TestAidantInPreDesactivationZoneFilter(TestCase):
 
         not_in_desactivation_zone = AidantInPreDesactivationZoneFilter(
             self.client.get("/"),
-            {AidantInPreDesactivationZoneFilter.parameter_name: "false"},
+            {AidantInPreDesactivationZoneFilter.parameter_name: ["false"]},
             Aidant,
             AidantAdmin,
         )
@@ -78,7 +78,7 @@ class TestAidantInPreDesactivationZoneFilter(TestCase):
 
         in_desactivation_zone = AidantInPreDesactivationZoneFilter(
             self.client.get("/"),
-            {AidantInPreDesactivationZoneFilter.parameter_name: "true"},
+            {AidantInPreDesactivationZoneFilter.parameter_name: ["true"]},
             Aidant,
             AidantAdmin,
         )
@@ -203,7 +203,7 @@ class TestAidantWithMandatsFilter(TestCase):
 
         with_mandates_filter = AidantWithMandatsFilter(
             self.client.get("/"),
-            {AidantWithMandatsFilter.parameter_name: "true"},
+            {AidantWithMandatsFilter.parameter_name: ["true"]},
             Aidant,
             AidantAdmin,
         )
@@ -259,21 +259,24 @@ class DepartmentFilterTests(TestCase):
         OrganisationFactory(zipcode="20000")
         OrganisationFactory(zipcode="0")
         corse_filter = DepartmentFilter(
-            self.rf.get("/"), {"department": "20"}, Organisation, OrganisationAdmin
+            self.rf.get("/"), {"department": ["20"]}, Organisation, OrganisationAdmin
         )
         queryset_corse = corse_filter.queryset(None, Organisation.objects.all())
         self.assertEqual(1, queryset_corse.count())
         self.assertEqual("20000", queryset_corse[0].zipcode)
 
         bdc_filter = DepartmentFilter(
-            self.rf.get("/"), {"department": "13"}, Organisation, OrganisationAdmin
+            self.rf.get("/"), {"department": ["13"]}, Organisation, OrganisationAdmin
         )
         queryset_bdc = bdc_filter.queryset(None, Organisation.objects.all())
         self.assertEqual(2, queryset_bdc.count())
         self.assertEqual("13013", queryset_bdc[0].zipcode)
 
         other_filter = DepartmentFilter(
-            self.rf.get("/"), {"department": "other"}, Organisation, OrganisationAdmin
+            self.rf.get("/"),
+            {"department": ["other"]},
+            Organisation,
+            OrganisationAdmin,
         )
         queryset_other = other_filter.queryset(
             self.rf.get("/"), Organisation.objects.all()
@@ -291,7 +294,7 @@ class RegionFilterTests(TestCase):
         OrganisationFactory(zipcode="0")
         corse_filter = RegionFilter(
             None,
-            {"region": Region.objects.get(name="Corse").insee_code},
+            {"region": [Region.objects.get(name="Corse").insee_code]},
             Organisation,
             OrganisationAdmin,
         )
@@ -302,9 +305,9 @@ class RegionFilterTests(TestCase):
         paca_filter = RegionFilter(
             None,
             {
-                "region": Region.objects.get(
-                    name="Provence-Alpes-Côte d'Azur"
-                ).insee_code
+                "region": [
+                    Region.objects.get(name="Provence-Alpes-Côte d'Azur").insee_code
+                ]
             },
             Organisation,
             OrganisationAdmin,
@@ -314,7 +317,7 @@ class RegionFilterTests(TestCase):
         self.assertEqual("13013", queryset_paca[0].zipcode)
 
         other_filter = RegionFilter(
-            None, {"region": "other"}, Organisation, OrganisationAdmin
+            None, {"region": ["other"]}, Organisation, OrganisationAdmin
         )
         queryset_other = other_filter.queryset(None, Organisation.objects.all())
         self.assertEqual(1, queryset_other.count())

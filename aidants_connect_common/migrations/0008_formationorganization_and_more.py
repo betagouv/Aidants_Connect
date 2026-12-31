@@ -26,7 +26,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='formationorganization',
-            constraint=models.CheckConstraint(check=models.Q(('name__isnull_or_blank', False)), name='not_blank_name'),
+            constraint=models.CheckConstraint(condition=models.Q(('name__isnull_or_blank', False)), name='not_blank_name'),
         ),
         migrations.AddField(
             model_name='formation',

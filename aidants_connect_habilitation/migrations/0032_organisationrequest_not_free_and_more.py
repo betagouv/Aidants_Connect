@@ -25,6 +25,6 @@ class Migration(migrations.Migration):
         migrations.RunPython(migrate_not_free_field, migrations.RunPython.noop),
         migrations.AddConstraint(
             model_name="organisationrequest",
-            constraint=models.CheckConstraint(check=models.Q(("status", "NEW"), models.Q(models.Q(("status", "NEW"), _negated=True), ("not_free", True)), _connector="OR"), name="not_free_checked"),
+            constraint=models.CheckConstraint(condition=models.Q(("status", "NEW"), models.Q(models.Q(("status", "NEW"), _negated=True), ("not_free", True)), _connector="OR"), name="not_free_checked"),
         ),
     ]

@@ -42,7 +42,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='aidant',
-            constraint=models.CheckConstraint(check=models.Q(('referent_non_aidant', False), models.Q(('can_create_mandats', False), ('referent_non_aidant', True)), _connector='OR'), name='referent_non_aidant_and_can_create_mandats_incompatible'),
+            constraint=models.CheckConstraint(condition=models.Q(('referent_non_aidant', False), models.Q(('can_create_mandats', False), ('referent_non_aidant', True)), _connector='OR'), name='referent_non_aidant_and_can_create_mandats_incompatible'),
         ),
         migrations.AddField(
             model_name='coreferentnonaidantrequest',

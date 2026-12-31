@@ -21,6 +21,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='journal',
-            constraint=models.CheckConstraint(check=models.Q(models.Q(('action__in', ['remote_sms_consent_sent', 'remote_sms_consent_received', 'remote_sms_denial_received', 'remote_sms_recap_sent']), _negated=True), models.Q(('aidant__isnull', False), ('is_remote_mandat', True), ('user_phone__isnull_or_blank', False), ('consent_request_id__isnull_or_blank', False), ('remote_constent_method', 'SMS'), ('additional_information__isnull_or_blank', False)), _connector='OR'), name='infos_set_remote_mandate_by_sms'),
+            constraint=models.CheckConstraint(condition=models.Q(models.Q(('action__in', ['remote_sms_consent_sent', 'remote_sms_consent_received', 'remote_sms_denial_received', 'remote_sms_recap_sent']), _negated=True), models.Q(('aidant__isnull', False), ('is_remote_mandat', True), ('user_phone__isnull_or_blank', False), ('consent_request_id__isnull_or_blank', False), ('remote_constent_method', 'SMS'), ('additional_information__isnull_or_blank', False)), _connector='OR'), name='infos_set_remote_mandate_by_sms'),
         ),
     ]

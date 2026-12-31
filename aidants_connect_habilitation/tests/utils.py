@@ -188,6 +188,7 @@ def __get_form_data(form_cls: Type[MF], form_init_kwargs: dict, **kwargs) -> dic
         form._meta.error_messages,
         form._meta.field_classes,
         apply_limit_choices_to=False,
+        form_declared_fields=form.declared_fields,
     )
 
     # Serialize generated model to dict
