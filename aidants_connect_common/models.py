@@ -77,13 +77,18 @@ class Commune(models.Model):
         return f"{self.name} ({self.insee_code})"
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, *, force_insert=False, force_update=False, using=None, update_fields=None
     ):
         """
         WARNING: Do not override, this logic won't be called when importing from
         INSEE's CSV.
         """
-        super().save(force_insert, force_update, using, update_fields)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
 
 class MarkdownContentMixin(models.Model):

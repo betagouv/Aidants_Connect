@@ -855,7 +855,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="connection",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     models.Q(("aidant__isnull", True), ("organisation__isnull", True)),
                     models.Q(
                         ("aidant__isnull", False), ("organisation__isnull", False)

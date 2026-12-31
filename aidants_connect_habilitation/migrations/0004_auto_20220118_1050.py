@@ -1,6 +1,7 @@
-from django.db import migrations, models
-import django.db.models.deletion
 import uuid
+
+import django.db.models.deletion
+from django.db import migrations, models
 
 from aidants_connect_habilitation.models import _new_uuid
 
@@ -142,7 +143,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     models.Q(
                         models.Q(("type_id", 12), _negated=True),
                         ("type_other__isnull_or_blank", True),
@@ -156,7 +157,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("draft_id__isnull", False),
                     models.Q(("draft_id__isnull", True), ("cgu", True)),
                     _connector="OR",
@@ -167,7 +168,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("draft_id__isnull", False),
                     models.Q(("draft_id__isnull", True), ("dpo", True)),
                     _connector="OR",
@@ -178,7 +179,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("draft_id__isnull", False),
                     models.Q(("draft_id__isnull", True), ("professionals_only", True)),
                     _connector="OR",
@@ -189,7 +190,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="organisationrequest",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("draft_id__isnull", False),
                     models.Q(("draft_id__isnull", True), ("without_elected", True)),
                     _connector="OR",

@@ -21,6 +21,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='notification',
-            constraint=models.CheckConstraint(check=models.Q(models.Q(('must_ack', False), ('was_ack', True), _negated=True), models.Q(('auto_ack_date__isnull', False), ('must_ack', True), _connector='XOR')), name='must_ack_conditions'),
+            constraint=models.CheckConstraint(condition=models.Q(models.Q(('must_ack', False), ('was_ack', True), _negated=True), models.Q(('auto_ack_date__isnull', False), ('must_ack', True), _connector='XOR')), name='must_ack_conditions'),
         ),
     ]

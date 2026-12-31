@@ -246,14 +246,19 @@ class Mandat(models.Model):
     admin_is_active.short_description = "is active"
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, *, force_insert=False, force_update=False, using=None, update_fields=None
     ):
         if (
             self.remote_constent_method == RemoteConsentMethodChoices.SMS
             and not self.usager.phone
         ):
             raise IntegrityError("User phone must be set when remote consent is SMS")
-        super().save(force_insert, force_update, using, update_fields)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     @classmethod
     def get_attestation_or_none(cls, mandate_id):
@@ -536,7 +541,7 @@ class Connection(models.Model):
     objects = ConnectionQuerySet.as_manager()
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, *, force_insert=False, force_update=False, using=None, update_fields=None
     ):
         if (user_phone := self.user_phone) and isinstance(user_phone, PhoneNumber):
             # Test phone number is valid for provided region
@@ -559,7 +564,12 @@ class Connection(models.Model):
             if update_fields is not None:
                 update_fields = {"user_phone"}.union(update_fields)
 
-        super().save(force_insert, force_update, using, update_fields)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     class Meta:
         constraints = [

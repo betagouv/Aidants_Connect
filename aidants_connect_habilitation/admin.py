@@ -10,7 +10,7 @@ from django.contrib.admin import (
 )
 from django.contrib.admin.templatetags.admin_urls import add_preserved_filters
 from django.core.mail import send_mail
-from django.db.models import Q, QuerySet
+from django.db.models import Q, QuerySet, URLField
 from django.db.utils import IntegrityError
 from django.http import HttpRequest, HttpResponseNotAllowed, HttpResponseRedirect
 from django.shortcuts import render
@@ -220,6 +220,7 @@ class OrganisationRequestAdmin(
     ImportExportMixin, VisibleToAdminMetier, ReverseModelAdmin
 ):
     resource_classes = [OrganisationRequestResource]
+    formfield_overrides = {URLField: {"assume_scheme": "https"}}
     list_filter = (
         RegionFilter,
         DepartmentFilter,

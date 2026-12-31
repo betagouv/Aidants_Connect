@@ -1,5 +1,8 @@
+import warnings
+
 from django.conf import settings
 from django.test import TestCase
+from django.utils.deprecation import RemovedInDjango60Warning
 
 from aidants_connect_common.constants import (
     EMAIL_FORMAT_ERROR_MESSAGE,
@@ -50,6 +53,16 @@ class TestIssuerForm(TestCase):
 
 
 class TestOrganisationRequestForm(TestCase):
+    def test_get_form_helper_does_not_emit_url_field_scheme_warning(self):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            get_form(OrganisationRequestForm)
+
+        self.assertEqual(
+            [w for w in caught if issubclass(w.category, RemovedInDjango60Warning)],
+            [],
+        )
+
     def test_clean_type_passes(self):
         form = get_form(
             OrganisationRequestForm,

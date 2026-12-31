@@ -12,6 +12,7 @@ from django.test import SimpleTestCase, TestCase, tag
 import pgtrigger
 
 import aidants_connect.settings as project_settings
+from aidants_connect.admin import admin_cdd_site, admin_of_site, admin_site
 from aidants_connect_common.constants import (
     ChoicesEnum,
     ChoicesMeta,
@@ -34,11 +35,11 @@ PROJECT_APPS = (
 )
 
 
-def project_python_files(include_tests=False):
+def project_python_files(include_tests=False, include_migrations=False):
     for app in PROJECT_APPS:
         for path in (Path(settings.BASE_DIR) / app).rglob("*.py"):
             parts = path.parts
-            if "migrations" in parts:
+            if not include_migrations and "migrations" in parts:
                 continue
             if not include_tests and "tests" in parts:
                 continue
@@ -59,10 +60,11 @@ class Django52UpgradeTests(SimpleTestCase):
         self.assertTrue(issubclass(ChoicesMeta, ChoicesType))
 
     def test_check_constraints_do_not_use_deprecated_check_keyword(self):
-        pattern = re.compile(r"^\s*check=", re.MULTILINE)
+        # Migrations incluses : Django 6.0 ne saura plus les charger avec check=.
+        pattern = re.compile(r"(?:^|CheckConstraint\()\s*check=", re.MULTILINE)
         offenders = [
             str(path)
-            for path in project_python_files()
+            for path in project_python_files(include_migrations=True)
             if "CheckConstraint(" in (text := path.read_text()) and pattern.search(text)
         ]
         self.assertEqual(offenders, [])
@@ -74,6 +76,31 @@ class Django52UpgradeTests(SimpleTestCase):
             for path in project_python_files(include_tests=True)
             if "from django.utils import timezone\n" in (text := path.read_text())
             and pattern.search(text)
+        ]
+        self.assertEqual(offenders, [])
+
+    def test_model_save_overrides_do_not_pass_positional_arguments(self):
+        # Arguments positionnels de Model.save() : dépréciés en 5.1, retirés en 6.0.
+        pattern = re.compile(r"super\(\)\.a?save\(\s*+(?![*)]|\w+=)")
+        offenders = [
+            str(path)
+            for path in project_python_files()
+            if ("models" in path.parts or path.name == "models.py")
+            and pattern.search(path.read_text())
+        ]
+        self.assertEqual(offenders, [])
+
+    def test_admin_url_fields_set_assume_scheme(self):
+        # Sans assume_scheme, forms.URLField émet un RemovedInDjango60Warning.
+        # Seuls les sites branchés dans les URLs (admin.site de dsfr ne l'est pas).
+        offenders = [
+            f"{site.name}:{model._meta.label}.{field.name}"
+            for site in (admin_site, admin_of_site, admin_cdd_site)
+            for model, model_admin in site._registry.items()
+            for field in model._meta.fields
+            if isinstance(field, models.URLField)
+            and model_admin.formfield_for_dbfield(field, request=None).assume_scheme
+            != "https"
         ]
         self.assertEqual(offenders, [])
 

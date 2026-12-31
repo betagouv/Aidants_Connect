@@ -77,13 +77,18 @@ class Person(models.Model):
         return f"{self.first_name} {self.last_name}"
 
     def save(
-        self, force_insert=False, force_update=False, using=None, update_fields=None
+        self, *, force_insert=False, force_update=False, using=None, update_fields=None
     ):
         if self.email:
             self.email = self.email.lower()
         if update_fields is not None:
             update_fields = {"email"}.union(update_fields)
-        super().save(force_insert, force_update, using, update_fields)
+        super().save(
+            force_insert=force_insert,
+            force_update=force_update,
+            using=using,
+            update_fields=update_fields,
+        )
 
     def get_full_name(self):
         return str(self)

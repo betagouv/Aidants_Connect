@@ -128,7 +128,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="connection",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("mandat_is_remote", False),
                     models.Q(
                         ("mandat_is_remote", True),
@@ -142,7 +142,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="mandat",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     ("is_remote", False),
                     models.Q(
                         ("is_remote", True),
@@ -156,7 +156,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="connection",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     models.Q(("remote_constent_method", "SMS"), _negated=True),
                     models.Q(
                         ("remote_constent_method", "SMS"),
@@ -170,7 +170,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="connection",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     models.Q(("remote_constent_method__in", {"SMS"}), _negated=True),
                     models.Q(
                         ("remote_constent_method__in", {"SMS"}),
@@ -184,7 +184,7 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="mandat",
             constraint=models.CheckConstraint(
-                check=models.Q(
+                condition=models.Q(
                     models.Q(("remote_constent_method__in", {"SMS"}), _negated=True),
                     models.Q(
                         ("remote_constent_method__in", {"SMS"}),
