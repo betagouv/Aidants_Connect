@@ -58,6 +58,8 @@ from aidants_connect_web.tests.factories import (
     CarteTOTPFactory,
     CoReferentNonAidantRequestFactory,
     EmailStatisticsFactory,
+    ExpiredMandatFactory,
+    ExpiredOverYearMandatFactory,
     HabilitationRequestFactory,
     JournalFactory,
     MandatFactory,
@@ -1217,6 +1219,26 @@ class AidantModelTests(TestCase):
         self.assertEqual(
             warnable_aidants, set(Aidant.objects.without_activity_for_90_days())
         )
+
+    def test_without_activity_for_90_days_excludes_aidant_with_recent_activity(self):
+        aidant = AidantFactory(is_active=True)
+        for days in (91, 10):
+            JournalFactory(
+                aidant=aidant,
+                creation_date=now() - timedelta(days=days),
+                action=JournalActionKeywords.CREATE_ATTESTATION,
+            )
+        self.assertNotIn(aidant, Aidant.objects.without_activity_for_90_days())
+
+    def test_without_activity_for_90_days_lists_aidant_once(self):
+        aidant = AidantFactory(is_active=True)
+        for days in (91, 120):
+            JournalFactory(
+                aidant=aidant,
+                creation_date=now() - timedelta(days=days),
+                action=JournalActionKeywords.CREATE_ATTESTATION,
+            )
+        self.assertEqual(list(Aidant.objects.without_activity_for_90_days()), [aidant])
 
     def test_referent_non_aidant_and_can_create_mandats_incompatible_constraint(self):
         AidantFactory(referent_non_aidant=False, can_create_mandats=False)
@@ -2445,6 +2467,10 @@ class OrganisationDeleteTests(TestCase):
         result = self.organisation.clean_journal_entries_and_delete_mandats()
         self.assertFalse(result)
 
+    def test_refused_deletion_keeps_organisation_mandates(self):
+        self.organisation.clean_journal_entries_and_delete_mandats()
+        self.assertTrue(Mandat.objects.filter(pk=self.mandat_marge_homer.pk).exists())
+
     def test_organisation_clean_journal_entries_and_delete_mandats(self):
         self.aidant_marge.set_organisations([self.organisation2])
         self.organisation.refresh_from_db()
@@ -2872,3 +2898,141 @@ class AidantEmailStatsTests(TestCase):
         AidantEmailStats.objects.create(aidant=self.aidant, email_type=self.email_stats)
 
         self.assertEqual(1, AidantEmailStats.objects.all().count())
+
+
+class MandatGetAttestationTests(TestCase):
+    def test_get_attestation_or_none_returns_single_attestation_entry(self):
+        mandat = MandatFactory()
+        entry = AttestationJournalFactory(
+            aidant=AidantFactory(), mandat=mandat, usager=mandat.usager
+        )
+        self.assertEqual(Mandat.get_attestation_or_none(mandat.pk), entry)
+
+    def test_get_attestation_hash_or_none_returns_attestation_hash(self):
+        mandat = MandatFactory()
+        AttestationJournalFactory(
+            aidant=AidantFactory(),
+            mandat=mandat,
+            usager=mandat.usager,
+            attestation_hash="fake-hash",
+        )
+        self.assertEqual(Mandat.get_attestation_hash_or_none(mandat.pk), "fake-hash")
+
+    def test_get_attestation_or_none_returns_none_for_unknown_mandate(self):
+        self.assertIsNone(Mandat.get_attestation_or_none(0))
+
+    def test_get_attestation_or_none_returns_none_without_attestation(self):
+        mandat = MandatFactory()
+        self.assertIsNone(Mandat.get_attestation_or_none(mandat.pk))
+
+
+class MandatTransferToOrganisationTests(TestCase):
+    def setUp(self):
+        self.aidant = AidantFactory()
+        self.new_organisation = OrganisationFactory()
+        self.mandat = MandatFactory(
+            organisation=self.aidant.organisation,
+            template_path=settings.MANDAT_TEMPLATE_PATH,
+        )
+        self.creation_date = timezone.now() - timedelta(days=3)
+        self.old_hash = generate_attestation_hash(
+            self.aidant,
+            self.mandat.usager,
+            ["argent", "famille"],
+            self.mandat.expiration_date,
+            creation_date=self.creation_date.date().isoformat(),
+        )
+        self.entry = AttestationJournalFactory(
+            aidant=self.aidant,
+            organisation=self.aidant.organisation,
+            usager=self.mandat.usager,
+            mandat=self.mandat,
+            demarche="argent,famille",
+            attestation_hash=self.old_hash,
+            creation_date=self.creation_date,
+        )
+
+    def transfer(self):
+        return Mandat.transfer_to_organisation(self.new_organisation, [self.mandat.pk])
+
+    def test_transfer_of_mandate_with_attestation_succeeds(self):
+        self.assertEqual(self.transfer(), (False, []))
+
+    def test_transfer_moves_mandate_to_new_organisation(self):
+        self.transfer()
+        self.mandat.refresh_from_db()
+        self.assertEqual(self.mandat.organisation, self.new_organisation)
+
+    def test_transfer_recomputes_hash_with_attestation_creation_date(self):
+        self.transfer()
+        self.entry.refresh_from_db()
+        expected = generate_attestation_hash(
+            self.aidant,
+            self.mandat.usager,
+            ["argent", "famille"],
+            self.mandat.expiration_date,
+            creation_date=self.creation_date.date().isoformat(),
+            organisation_id=self.new_organisation.id,
+        )
+        self.assertEqual(self.entry.attestation_hash, expected)
+
+    def test_transfer_log_keeps_previous_organisation_and_hash(self):
+        previous_organisation = self.mandat.organisation
+        self.transfer()
+        log = Journal.objects.get(
+            action=JournalActionKeywords.TRANSFER_MANDAT, mandat=self.mandat
+        )
+        self.assertEqual(
+            log.additional_information,
+            f"previous_organisation = {previous_organisation.pk}, "
+            f"previous_hash = {self.old_hash}",
+        )
+
+
+class MandatCanRenewTests(TestCase):
+    def test_can_renew_is_true_for_ongoing_mandate(self):
+        self.assertTrue(MandatFactory().can_renew)
+
+    def test_can_renew_is_true_for_recently_expired_mandate(self):
+        self.assertTrue(ExpiredMandatFactory().can_renew)
+
+    def test_can_renew_is_false_for_mandate_expired_over_a_year_ago(self):
+        self.assertFalse(ExpiredOverYearMandatFactory().can_renew)
+
+
+@freeze_time("2026-07-20 12:00:00+02:00")
+class AidantSupportsNumberLastSixMonthsTests(TestCase):
+    def setUp(self):
+        self.aidant = AidantFactory()
+
+    def log_action(self, when: str):
+        JournalFactory(
+            aidant=self.aidant,
+            action=JournalActionKeywords.CREATE_ATTESTATION,
+            creation_date=datetime.fromisoformat(when),
+        )
+
+    def test_current_month_actions_are_stored_under_key_5(self):
+        self.log_action("2026-07-05 12:00:00+02:00")
+        self.assertEqual(
+            self.aidant.get_supports_number_last_six_months(),
+            {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 1},
+        )
+
+    def test_empty_months_do_not_shift_following_months(self):
+        self.log_action("2026-03-10 12:00:00+01:00")
+        self.log_action("2026-06-10 12:00:00+02:00")
+        self.assertEqual(
+            self.aidant.get_supports_number_last_six_months(),
+            {0: 0, 1: 1, 2: 0, 3: 0, 4: 1, 5: 0},
+        )
+
+    def test_oldest_month_is_counted_from_its_first_day(self):
+        self.log_action("2026-02-03 12:00:00+01:00")
+        self.assertEqual(self.aidant.get_supports_number_last_six_months()[0], 1)
+
+    def test_actions_older_than_six_months_are_ignored(self):
+        self.log_action("2026-01-31 12:00:00+01:00")
+        self.assertEqual(
+            sum(self.aidant.get_supports_number_last_six_months().values()), 0
+        )

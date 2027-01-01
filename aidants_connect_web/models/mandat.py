@@ -133,7 +133,8 @@ class Mandat(models.Model):
     @property
     def can_renew(self):
         return (
-            not self.is_expired or self.objects.renewable().filter(mandat=self).exists()
+            not self.is_expired
+            or Mandat.objects.renewable().filter(pk=self.pk).exists()
         )
 
     @property
@@ -262,15 +263,13 @@ class Mandat(models.Model):
 
     @classmethod
     def get_attestation_or_none(cls, mandate_id):
-        try:
-            mandate = Mandat.objects.get(mandate_id)
-            journal = Journal.find_attestation_creation_entries(mandate)
-            # If the journal count is 1, let's use this, otherwise, we don't consider
-            # the results to be sufficiently specific to display a hash
-            if journal.count() == 1:
-                return journal.first()
-        except Exception:
+        # Renvoie l'entrée de journal de création d'attestation du mandat, ou None
+        # si le mandat n'existe pas ou si l'entrée n'est pas unique.
+        mandate = Mandat.objects.filter(pk=mandate_id).first()
+        if mandate is None:
             return None
+        journal = Journal.find_attestation_creation_entries(mandate)
+        return journal.first() if journal.count() == 1 else None
 
     @classmethod
     def get_attestation_hash_or_none(cls, mandate_id) -> None | str:
@@ -295,12 +294,17 @@ class Mandat(models.Model):
 
     @classmethod
     def transfer_to_organisation(cls, organisation: Organisation, ids: Collection[str]):
+        # Transfère les mandats, journalise l'ancienne organisation et l'ancien hash,
+        # puis recalcule le hash d'attestation via update() : Journal.save()
+        # interdit l'édition.
         failed_updates = []
 
         for mandate_id in ids:
             try:
                 mandate = Mandat.objects.get(pk=mandate_id)
                 journal = Mandat.get_attestation_or_none(mandate_id)
+                previous_organisation = mandate.organisation
+                template_path = mandate.get_mandate_template_path()
 
                 with transaction.atomic():
                     mandate.organisation = organisation
@@ -308,20 +312,22 @@ class Mandat(models.Model):
 
                     Journal.log_transfert_mandat(
                         mandate,
-                        mandate.organisation,
+                        previous_organisation,
                         getattr(journal, "attestation_hash", None),
                     )
-                    if journal is not None:
-                        journal.attestation_hash = generate_attestation_hash(
+                    if journal is not None and template_path is not None:
+                        new_hash = generate_attestation_hash(
                             aidant=journal.aidant,
                             usager=mandate.usager,
-                            demarches=journal.demarche,
+                            demarches=journal.demarche.split(","),
                             expiration_date=mandate.expiration_date,
-                            creation_date=mandate.expiration_date.date().isoformat(),
-                            mandat_template_path=mandate.get_mandate_template_path(),
+                            creation_date=journal.creation_date.date().isoformat(),
+                            mandat_template_path=template_path,
                             organisation_id=organisation.id,
                         )
-                        journal.save()
+                        Journal.objects.filter(pk=journal.pk).update(
+                            attestation_hash=new_hash
+                        )
             except Exception:
                 failed_updates.append(mandate_id)
                 logger.exception(

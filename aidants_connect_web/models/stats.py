@@ -186,7 +186,6 @@ class ReboardingAidantStatistiques(models.Model):
         "Nb usagers accompagnés J90 après réembarquement", default=0
     )
 
-
-class Meta:
-    verbose_name = "Statistique réembarquement"
-    verbose_name_plural = "Statistiques réembarquement"
+    class Meta:
+        verbose_name = "Statistique réembarquement"
+        verbose_name_plural = "Statistiques réembarquement"
