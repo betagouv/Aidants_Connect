@@ -1220,6 +1220,26 @@ class AidantModelTests(TestCase):
             warnable_aidants, set(Aidant.objects.without_activity_for_90_days())
         )
 
+    def test_without_activity_for_90_days_excludes_aidant_with_recent_activity(self):
+        aidant = AidantFactory(is_active=True)
+        for days in (91, 10):
+            JournalFactory(
+                aidant=aidant,
+                creation_date=now() - timedelta(days=days),
+                action=JournalActionKeywords.CREATE_ATTESTATION,
+            )
+        self.assertNotIn(aidant, Aidant.objects.without_activity_for_90_days())
+
+    def test_without_activity_for_90_days_lists_aidant_once(self):
+        aidant = AidantFactory(is_active=True)
+        for days in (91, 120):
+            JournalFactory(
+                aidant=aidant,
+                creation_date=now() - timedelta(days=days),
+                action=JournalActionKeywords.CREATE_ATTESTATION,
+            )
+        self.assertEqual(list(Aidant.objects.without_activity_for_90_days()), [aidant])
+
     def test_referent_non_aidant_and_can_create_mandats_incompatible_constraint(self):
         AidantFactory(referent_non_aidant=False, can_create_mandats=False)
         AidantFactory(referent_non_aidant=True, can_create_mandats=False)

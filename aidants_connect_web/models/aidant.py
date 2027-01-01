@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.core.files import File
 from django.db import models
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 from django.utils.functional import cached_property
@@ -57,11 +57,18 @@ class AidantManager(UserManager):
         )
 
     def q_without_activity_for_90_days(self):
-        return Q(
-            is_active=True,
-            referent_non_aidant=False,
-            journal_entries__action__in=JournalActionKeywords.activity_tracking_actions,
-            journal_entries__creation_date__lte=now() - timedelta(days=90),
+        # Aidants actifs ayant déjà eu une activité, mais aucune depuis 90 jours.
+        from .journal import Journal
+
+        activity = Journal.objects.filter(
+            aidant=OuterRef("pk"),
+            action__in=JournalActionKeywords.activity_tracking_actions,
+        )
+        recent_activity = activity.filter(creation_date__gt=now() - timedelta(days=90))
+        return (
+            Q(is_active=True, referent_non_aidant=False)
+            & Q(Exists(activity))
+            & ~Q(Exists(recent_activity))
         )
 
     def __normalize_fields(self, extra_fields: dict):
