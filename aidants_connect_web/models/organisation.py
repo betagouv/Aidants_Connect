@@ -297,11 +297,8 @@ class Organisation(models.Model):
         self.save()
 
     def clean_journal_entries_and_delete_mandats(self, request=None):
-        today = timezone.now()
-        str_today = today.strftime("%d/%m/%Y à %Hh%M")
-        delete_mandats_and_clean_journal(self, str_today)
-
-        # we need migrate aidants before delete organisations
+        # Refuse si l'organisation a encore des aidants ; sinon supprime ses
+        # mandats et anonymise ses entrées de journal avant sa suppression.
         message = (
             "Erreur : vous ne pouvez pas supprimer une organisation avec des aidants."
         )
@@ -312,6 +309,10 @@ class Organisation(models.Model):
                     message,
                 )
             return False
+
+        today = timezone.now()
+        str_today = today.strftime("%d/%m/%Y à %Hh%M")
+        delete_mandats_and_clean_journal(self, str_today)
 
         entries = Journal.objects.filter(organisation=self)
 

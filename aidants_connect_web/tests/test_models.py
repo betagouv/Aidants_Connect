@@ -2447,6 +2447,10 @@ class OrganisationDeleteTests(TestCase):
         result = self.organisation.clean_journal_entries_and_delete_mandats()
         self.assertFalse(result)
 
+    def test_refused_deletion_keeps_organisation_mandates(self):
+        self.organisation.clean_journal_entries_and_delete_mandats()
+        self.assertTrue(Mandat.objects.filter(pk=self.mandat_marge_homer.pk).exists())
+
     def test_organisation_clean_journal_entries_and_delete_mandats(self):
         self.aidant_marge.set_organisations([self.organisation2])
         self.organisation.refresh_from_db()
