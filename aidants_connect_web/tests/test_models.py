@@ -2998,3 +2998,41 @@ class MandatCanRenewTests(TestCase):
 
     def test_can_renew_is_false_for_mandate_expired_over_a_year_ago(self):
         self.assertFalse(ExpiredOverYearMandatFactory().can_renew)
+
+
+@freeze_time("2026-07-20 12:00:00+02:00")
+class AidantSupportsNumberLastSixMonthsTests(TestCase):
+    def setUp(self):
+        self.aidant = AidantFactory()
+
+    def log_action(self, when: str):
+        JournalFactory(
+            aidant=self.aidant,
+            action=JournalActionKeywords.CREATE_ATTESTATION,
+            creation_date=datetime.fromisoformat(when),
+        )
+
+    def test_current_month_actions_are_stored_under_key_5(self):
+        self.log_action("2026-07-05 12:00:00+02:00")
+        self.assertEqual(
+            self.aidant.get_supports_number_last_six_months(),
+            {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 1},
+        )
+
+    def test_empty_months_do_not_shift_following_months(self):
+        self.log_action("2026-03-10 12:00:00+01:00")
+        self.log_action("2026-06-10 12:00:00+02:00")
+        self.assertEqual(
+            self.aidant.get_supports_number_last_six_months(),
+            {0: 0, 1: 1, 2: 0, 3: 0, 4: 1, 5: 0},
+        )
+
+    def test_oldest_month_is_counted_from_its_first_day(self):
+        self.log_action("2026-02-03 12:00:00+01:00")
+        self.assertEqual(self.aidant.get_supports_number_last_six_months()[0], 1)
+
+    def test_actions_older_than_six_months_are_ignored(self):
+        self.log_action("2026-01-31 12:00:00+01:00")
+        self.assertEqual(
+            sum(self.aidant.get_supports_number_last_six_months().values()), 0
+        )
