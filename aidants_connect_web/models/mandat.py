@@ -293,12 +293,17 @@ class Mandat(models.Model):
 
     @classmethod
     def transfer_to_organisation(cls, organisation: Organisation, ids: Collection[str]):
+        # Transfère les mandats, journalise l'ancienne organisation et l'ancien hash,
+        # puis recalcule le hash d'attestation via update() : Journal.save()
+        # interdit l'édition.
         failed_updates = []
 
         for mandate_id in ids:
             try:
                 mandate = Mandat.objects.get(pk=mandate_id)
                 journal = Mandat.get_attestation_or_none(mandate_id)
+                previous_organisation = mandate.organisation
+                template_path = mandate.get_mandate_template_path()
 
                 with transaction.atomic():
                     mandate.organisation = organisation
@@ -306,20 +311,22 @@ class Mandat(models.Model):
 
                     Journal.log_transfert_mandat(
                         mandate,
-                        mandate.organisation,
+                        previous_organisation,
                         getattr(journal, "attestation_hash", None),
                     )
-                    if journal is not None:
-                        journal.attestation_hash = generate_attestation_hash(
+                    if journal is not None and template_path is not None:
+                        new_hash = generate_attestation_hash(
                             aidant=journal.aidant,
                             usager=mandate.usager,
-                            demarches=journal.demarche,
+                            demarches=journal.demarche.split(","),
                             expiration_date=mandate.expiration_date,
-                            creation_date=mandate.expiration_date.date().isoformat(),
-                            mandat_template_path=mandate.get_mandate_template_path(),
+                            creation_date=journal.creation_date.date().isoformat(),
+                            mandat_template_path=template_path,
                             organisation_id=organisation.id,
                         )
-                        journal.save()
+                        Journal.objects.filter(pk=journal.pk).update(
+                            attestation_hash=new_hash
+                        )
             except Exception:
                 failed_updates.append(mandate_id)
                 logger.exception(

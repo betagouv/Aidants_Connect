@@ -2893,3 +2893,66 @@ class MandatGetAttestationTests(TestCase):
     def test_get_attestation_or_none_returns_none_without_attestation(self):
         mandat = MandatFactory()
         self.assertIsNone(Mandat.get_attestation_or_none(mandat.pk))
+
+
+class MandatTransferToOrganisationTests(TestCase):
+    def setUp(self):
+        self.aidant = AidantFactory()
+        self.new_organisation = OrganisationFactory()
+        self.mandat = MandatFactory(
+            organisation=self.aidant.organisation,
+            template_path=settings.MANDAT_TEMPLATE_PATH,
+        )
+        self.creation_date = timezone.now() - timedelta(days=3)
+        self.old_hash = generate_attestation_hash(
+            self.aidant,
+            self.mandat.usager,
+            ["argent", "famille"],
+            self.mandat.expiration_date,
+            creation_date=self.creation_date.date().isoformat(),
+        )
+        self.entry = AttestationJournalFactory(
+            aidant=self.aidant,
+            organisation=self.aidant.organisation,
+            usager=self.mandat.usager,
+            mandat=self.mandat,
+            demarche="argent,famille",
+            attestation_hash=self.old_hash,
+            creation_date=self.creation_date,
+        )
+
+    def transfer(self):
+        return Mandat.transfer_to_organisation(self.new_organisation, [self.mandat.pk])
+
+    def test_transfer_of_mandate_with_attestation_succeeds(self):
+        self.assertEqual(self.transfer(), (False, []))
+
+    def test_transfer_moves_mandate_to_new_organisation(self):
+        self.transfer()
+        self.mandat.refresh_from_db()
+        self.assertEqual(self.mandat.organisation, self.new_organisation)
+
+    def test_transfer_recomputes_hash_with_attestation_creation_date(self):
+        self.transfer()
+        self.entry.refresh_from_db()
+        expected = generate_attestation_hash(
+            self.aidant,
+            self.mandat.usager,
+            ["argent", "famille"],
+            self.mandat.expiration_date,
+            creation_date=self.creation_date.date().isoformat(),
+            organisation_id=self.new_organisation.id,
+        )
+        self.assertEqual(self.entry.attestation_hash, expected)
+
+    def test_transfer_log_keeps_previous_organisation_and_hash(self):
+        previous_organisation = self.mandat.organisation
+        self.transfer()
+        log = Journal.objects.get(
+            action=JournalActionKeywords.TRANSFER_MANDAT, mandat=self.mandat
+        )
+        self.assertEqual(
+            log.additional_information,
+            f"previous_organisation = {previous_organisation.pk}, "
+            f"previous_hash = {self.old_hash}",
+        )
