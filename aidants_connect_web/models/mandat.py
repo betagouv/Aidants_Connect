@@ -133,7 +133,8 @@ class Mandat(models.Model):
     @property
     def can_renew(self):
         return (
-            not self.is_expired or self.objects.renewable().filter(mandat=self).exists()
+            not self.is_expired
+            or Mandat.objects.renewable().filter(pk=self.pk).exists()
         )
 
     @property

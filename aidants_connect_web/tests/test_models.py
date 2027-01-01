@@ -58,6 +58,8 @@ from aidants_connect_web.tests.factories import (
     CarteTOTPFactory,
     CoReferentNonAidantRequestFactory,
     EmailStatisticsFactory,
+    ExpiredMandatFactory,
+    ExpiredOverYearMandatFactory,
     HabilitationRequestFactory,
     JournalFactory,
     MandatFactory,
@@ -2877,13 +2879,18 @@ class AidantEmailStatsTests(TestCase):
 class MandatGetAttestationTests(TestCase):
     def test_get_attestation_or_none_returns_single_attestation_entry(self):
         mandat = MandatFactory()
-        entry = AttestationJournalFactory(mandat=mandat, usager=mandat.usager)
+        entry = AttestationJournalFactory(
+            aidant=AidantFactory(), mandat=mandat, usager=mandat.usager
+        )
         self.assertEqual(Mandat.get_attestation_or_none(mandat.pk), entry)
 
     def test_get_attestation_hash_or_none_returns_attestation_hash(self):
         mandat = MandatFactory()
         AttestationJournalFactory(
-            mandat=mandat, usager=mandat.usager, attestation_hash="fake-hash"
+            aidant=AidantFactory(),
+            mandat=mandat,
+            usager=mandat.usager,
+            attestation_hash="fake-hash",
         )
         self.assertEqual(Mandat.get_attestation_hash_or_none(mandat.pk), "fake-hash")
 
@@ -2956,3 +2963,14 @@ class MandatTransferToOrganisationTests(TestCase):
             f"previous_organisation = {previous_organisation.pk}, "
             f"previous_hash = {self.old_hash}",
         )
+
+
+class MandatCanRenewTests(TestCase):
+    def test_can_renew_is_true_for_ongoing_mandate(self):
+        self.assertTrue(MandatFactory().can_renew)
+
+    def test_can_renew_is_true_for_recently_expired_mandate(self):
+        self.assertTrue(ExpiredMandatFactory().can_renew)
+
+    def test_can_renew_is_false_for_mandate_expired_over_a_year_ago(self):
+        self.assertFalse(ExpiredOverYearMandatFactory().can_renew)
