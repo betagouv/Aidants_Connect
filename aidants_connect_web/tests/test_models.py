@@ -2872,3 +2872,24 @@ class AidantEmailStatsTests(TestCase):
         AidantEmailStats.objects.create(aidant=self.aidant, email_type=self.email_stats)
 
         self.assertEqual(1, AidantEmailStats.objects.all().count())
+
+
+class MandatGetAttestationTests(TestCase):
+    def test_get_attestation_or_none_returns_single_attestation_entry(self):
+        mandat = MandatFactory()
+        entry = AttestationJournalFactory(mandat=mandat, usager=mandat.usager)
+        self.assertEqual(Mandat.get_attestation_or_none(mandat.pk), entry)
+
+    def test_get_attestation_hash_or_none_returns_attestation_hash(self):
+        mandat = MandatFactory()
+        AttestationJournalFactory(
+            mandat=mandat, usager=mandat.usager, attestation_hash="fake-hash"
+        )
+        self.assertEqual(Mandat.get_attestation_hash_or_none(mandat.pk), "fake-hash")
+
+    def test_get_attestation_or_none_returns_none_for_unknown_mandate(self):
+        self.assertIsNone(Mandat.get_attestation_or_none(0))
+
+    def test_get_attestation_or_none_returns_none_without_attestation(self):
+        mandat = MandatFactory()
+        self.assertIsNone(Mandat.get_attestation_or_none(mandat.pk))

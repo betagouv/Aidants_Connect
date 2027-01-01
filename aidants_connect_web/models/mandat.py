@@ -262,15 +262,13 @@ class Mandat(models.Model):
 
     @classmethod
     def get_attestation_or_none(cls, mandate_id):
-        try:
-            mandate = Mandat.objects.get(mandate_id)
-            journal = Journal.find_attestation_creation_entries(mandate)
-            # If the journal count is 1, let's use this, otherwise, we don't consider
-            # the results to be sufficiently specific to display a hash
-            if journal.count() == 1:
-                return journal.first()
-        except Exception:
+        # Renvoie l'entrée de journal de création d'attestation du mandat, ou None
+        # si le mandat n'existe pas ou si l'entrée n'est pas unique.
+        mandate = Mandat.objects.filter(pk=mandate_id).first()
+        if mandate is None:
             return None
+        journal = Journal.find_attestation_creation_entries(mandate)
+        return journal.first() if journal.count() == 1 else None
 
     @classmethod
     def get_attestation_hash_or_none(cls, mandate_id) -> None | str:
